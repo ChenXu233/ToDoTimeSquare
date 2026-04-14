@@ -1392,6 +1392,17 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _linkedTodoIdMeta = const VerificationMeta(
+    'linkedTodoId',
+  );
+  @override
+  late final GeneratedColumn<String> linkedTodoId = GeneratedColumn<String>(
+    'linked_todo_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1404,6 +1415,7 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     isActive,
     createdAt,
     archivedAt,
+    linkedTodoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1484,6 +1496,15 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
       );
     }
+    if (data.containsKey('linked_todo_id')) {
+      context.handle(
+        _linkedTodoIdMeta,
+        linkedTodoId.isAcceptableOrUnknown(
+          data['linked_todo_id']!,
+          _linkedTodoIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1533,6 +1554,10 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}archived_at'],
       ),
+      linkedTodoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_todo_id'],
+      ),
     );
   }
 
@@ -1553,6 +1578,7 @@ class Habit extends DataClass implements Insertable<Habit> {
   final bool isActive;
   final DateTime createdAt;
   final DateTime? archivedAt;
+  final String? linkedTodoId;
   const Habit({
     required this.id,
     required this.name,
@@ -1564,6 +1590,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.isActive,
     required this.createdAt,
     this.archivedAt,
+    this.linkedTodoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1586,6 +1613,9 @@ class Habit extends DataClass implements Insertable<Habit> {
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<DateTime>(archivedAt);
     }
+    if (!nullToAbsent || linkedTodoId != null) {
+      map['linked_todo_id'] = Variable<String>(linkedTodoId);
+    }
     return map;
   }
 
@@ -1607,6 +1637,9 @@ class Habit extends DataClass implements Insertable<Habit> {
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
+      linkedTodoId: linkedTodoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedTodoId),
     );
   }
 
@@ -1626,6 +1659,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       isActive: serializer.fromJson<bool>(json['isActive']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+      linkedTodoId: serializer.fromJson<String?>(json['linkedTodoId']),
     );
   }
   @override
@@ -1642,6 +1676,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       'isActive': serializer.toJson<bool>(isActive),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+      'linkedTodoId': serializer.toJson<String?>(linkedTodoId),
     };
   }
 
@@ -1656,6 +1691,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     bool? isActive,
     DateTime? createdAt,
     Value<DateTime?> archivedAt = const Value.absent(),
+    Value<String?> linkedTodoId = const Value.absent(),
   }) => Habit(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1667,6 +1703,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     isActive: isActive ?? this.isActive,
     createdAt: createdAt ?? this.createdAt,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    linkedTodoId: linkedTodoId.present ? linkedTodoId.value : this.linkedTodoId,
   );
   Habit copyWithCompanion(HabitsCompanion data) {
     return Habit(
@@ -1688,6 +1725,9 @@ class Habit extends DataClass implements Insertable<Habit> {
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
+      linkedTodoId: data.linkedTodoId.present
+          ? data.linkedTodoId.value
+          : this.linkedTodoId,
     );
   }
 
@@ -1703,7 +1743,8 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('icon: $icon, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt, ')
-          ..write('archivedAt: $archivedAt')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('linkedTodoId: $linkedTodoId')
           ..write(')'))
         .toString();
   }
@@ -1720,6 +1761,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     isActive,
     createdAt,
     archivedAt,
+    linkedTodoId,
   );
   @override
   bool operator ==(Object other) =>
@@ -1734,7 +1776,8 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.icon == this.icon &&
           other.isActive == this.isActive &&
           other.createdAt == this.createdAt &&
-          other.archivedAt == this.archivedAt);
+          other.archivedAt == this.archivedAt &&
+          other.linkedTodoId == this.linkedTodoId);
 }
 
 class HabitsCompanion extends UpdateCompanion<Habit> {
@@ -1748,6 +1791,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<bool> isActive;
   final Value<DateTime> createdAt;
   final Value<DateTime?> archivedAt;
+  final Value<String?> linkedTodoId;
   final Value<int> rowid;
   const HabitsCompanion({
     this.id = const Value.absent(),
@@ -1760,6 +1804,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.linkedTodoId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   HabitsCompanion.insert({
@@ -1773,6 +1818,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.linkedTodoId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -1787,6 +1833,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<bool>? isActive,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? archivedAt,
+    Expression<String>? linkedTodoId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1800,6 +1847,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (isActive != null) 'is_active': isActive,
       if (createdAt != null) 'created_at': createdAt,
       if (archivedAt != null) 'archived_at': archivedAt,
+      if (linkedTodoId != null) 'linked_todo_id': linkedTodoId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1815,6 +1863,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<bool>? isActive,
     Value<DateTime>? createdAt,
     Value<DateTime?>? archivedAt,
+    Value<String?>? linkedTodoId,
     Value<int>? rowid,
   }) {
     return HabitsCompanion(
@@ -1828,6 +1877,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       archivedAt: archivedAt ?? this.archivedAt,
+      linkedTodoId: linkedTodoId ?? this.linkedTodoId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1865,6 +1915,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     if (archivedAt.present) {
       map['archived_at'] = Variable<DateTime>(archivedAt.value);
     }
+    if (linkedTodoId.present) {
+      map['linked_todo_id'] = Variable<String>(linkedTodoId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1884,6 +1937,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('linkedTodoId: $linkedTodoId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3581,6 +3635,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $SyncMetadataTableTable syncMetadataTable =
       $SyncMetadataTableTable(this);
+  late final Index taskTagsUserIdIdx = Index(
+    'task_tags_user_id_idx',
+    'CREATE INDEX task_tags_user_id_idx ON task_tags (user_id)',
+  );
+  late final Index taskTagsTypeIdx = Index(
+    'task_tags_type_idx',
+    'CREATE INDEX task_tags_type_idx ON task_tags (type)',
+  );
+  late final Index taskTagRelationsTodoIdIdx = Index(
+    'task_tag_relations_todo_id_idx',
+    'CREATE INDEX task_tag_relations_todo_id_idx ON task_tag_relations (todo_id)',
+  );
+  late final Index taskTagRelationsTagIdIdx = Index(
+    'task_tag_relations_tag_id_idx',
+    'CREATE INDEX task_tag_relations_tag_id_idx ON task_tag_relations (tag_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3593,6 +3663,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     taskTags,
     taskTagRelations,
     syncMetadataTable,
+    taskTagsUserIdIdx,
+    taskTagsTypeIdx,
+    taskTagRelationsTodoIdIdx,
+    taskTagRelationsTagIdIdx,
   ];
 }
 
@@ -4211,6 +4285,7 @@ typedef $$HabitsTableCreateCompanionBuilder =
       Value<bool> isActive,
       Value<DateTime> createdAt,
       Value<DateTime?> archivedAt,
+      Value<String?> linkedTodoId,
       Value<int> rowid,
     });
 typedef $$HabitsTableUpdateCompanionBuilder =
@@ -4225,6 +4300,7 @@ typedef $$HabitsTableUpdateCompanionBuilder =
       Value<bool> isActive,
       Value<DateTime> createdAt,
       Value<DateTime?> archivedAt,
+      Value<String?> linkedTodoId,
       Value<int> rowid,
     });
 
@@ -4284,6 +4360,11 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedTodoId => $composableBuilder(
+    column: $table.linkedTodoId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4346,6 +4427,11 @@ class $$HabitsTableOrderingComposer
     column: $table.archivedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get linkedTodoId => $composableBuilder(
+    column: $table.linkedTodoId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$HabitsTableAnnotationComposer
@@ -4394,6 +4480,11 @@ class $$HabitsTableAnnotationComposer
     column: $table.archivedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get linkedTodoId => $composableBuilder(
+    column: $table.linkedTodoId,
+    builder: (column) => column,
+  );
 }
 
 class $$HabitsTableTableManager
@@ -4434,6 +4525,7 @@ class $$HabitsTableTableManager
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
+                Value<String?> linkedTodoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HabitsCompanion(
                 id: id,
@@ -4446,6 +4538,7 @@ class $$HabitsTableTableManager
                 isActive: isActive,
                 createdAt: createdAt,
                 archivedAt: archivedAt,
+                linkedTodoId: linkedTodoId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4460,6 +4553,7 @@ class $$HabitsTableTableManager
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
+                Value<String?> linkedTodoId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HabitsCompanion.insert(
                 id: id,
@@ -4472,6 +4566,7 @@ class $$HabitsTableTableManager
                 isActive: isActive,
                 createdAt: createdAt,
                 archivedAt: archivedAt,
+                linkedTodoId: linkedTodoId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

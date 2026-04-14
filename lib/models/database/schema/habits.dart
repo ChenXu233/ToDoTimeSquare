@@ -15,6 +15,7 @@ class Habits extends Table {
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get archivedAt => dateTime().nullable()();
+  TextColumn get linkedTodoId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
