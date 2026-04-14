@@ -8,7 +8,7 @@ Future<void> showPomodoroCompletionDialog(BuildContext context) {
 
   return showDialog(
     context: context,
-    barrierColor: Colors.black.withValues(alpha: 0.3),
+    barrierColor: Colors.transparent,
     builder: (context) {
       return Dialog(
         backgroundColor: Colors.transparent,

@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../i18n/i18n.dart';
+import '../../../theme/app_colors.dart';
 
 class DurationSetting extends StatelessWidget {
   final String title;
@@ -73,7 +74,7 @@ class DurationSetting extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
                   color: effectiveIsDark
-                      ? const Color(0xFF2C2C2C).withAlpha(30)
+                      ? AppColors.darkSurface.withAlpha(30)
                       : Colors.white.withAlpha(30),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
@@ -115,7 +116,7 @@ class DurationSetting extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: effectiveIsDark
-                      ? const Color(0xFF2C2C2C).withAlpha(30)
+                      ? AppColors.darkSurface.withAlpha(30)
                       : Colors.white.withAlpha(30),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(

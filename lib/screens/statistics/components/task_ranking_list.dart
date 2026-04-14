@@ -4,6 +4,7 @@ import '../../../i18n/i18n.dart';
 import '../../../widgets/glass/glass_container.dart';
 import '../../../providers/statistics_provider.dart';
 import '../../../models/dtos/statistics_dto.dart';
+import '../../../theme/app_colors.dart';
 import 'empty_state.dart';
 
 /// 任务排行列表组件
@@ -264,9 +265,9 @@ class TaskRankingList extends StatelessWidget {
   }
 
   Color _getRankColor(int index) {
-    if (index == 0) return const Color(0xFFFFD700); // 金色
-    if (index == 1) return const Color(0xFFC0C0C0); // 银色
-    if (index == 2) return const Color(0xFFCD7F32); // 铜色
+    if (index == 0) return AppColors.gold;
+    if (index == 1) return AppColors.silver;
+    if (index == 2) return AppColors.bronze;
     return Colors.grey;
   }
 }

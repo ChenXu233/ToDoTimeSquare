@@ -12,6 +12,7 @@ import 'providers/theme_provider.dart';
 import 'providers/pomodoro_provider.dart';
 import 'providers/background_music_provider.dart';
 import 'providers/todo_provider.dart';
+import 'providers/habit_provider.dart';
 import 'providers/statistics_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/tag_provider.dart';
@@ -99,6 +100,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => StatisticsProvider()),
         ChangeNotifierProvider(create: (_) => TodoProvider()),
+        ChangeNotifierProvider(create: (_) => HabitProvider()),
         Provider(create: (_) => AuthService()),
         ChangeNotifierProvider(create: (context) => AuthProvider(
           authService: context.read<AuthService>(),

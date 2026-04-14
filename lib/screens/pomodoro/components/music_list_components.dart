@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../theme/design_tokens.dart';
 
 class TrackTile extends StatelessWidget {
   final dynamic track;
@@ -30,9 +31,7 @@ class TrackTile extends StatelessWidget {
               : Colors.grey[200]!.withAlpha(100))
         : (isDark ? Colors.white60.withAlpha(10) : Colors.white.withAlpha(10));
 
-    final BorderRadius borderRadiusValue = isPlaying
-        ? BorderRadius.circular(24)
-        : BorderRadius.circular(8);
+    final BorderRadius borderRadiusValue = BorderRadius.circular(DesignTokens.radiusMedium);
 
     final List<BoxShadow>? boxShadowValue = isPlaying
         ? [

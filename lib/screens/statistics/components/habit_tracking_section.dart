@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../i18n/i18n.dart';
+import '../../../theme/app_colors.dart';
 import '../../../models/entities/habit_model.dart';
 import '../../../widgets/glass/glass_container.dart';
 import '../../../providers/statistics_provider.dart';
@@ -36,15 +37,15 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
             Text(
               widget.i18n.habitTracking,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                  ),
+                fontWeight: FontWeight.bold,
+                fontSize: 20,
+              ),
             ),
             Text(
               '${stats.checkedInTodayCount}/${stats.totalActiveHabits} ${widget.i18n.checkedIn}',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).primaryColor,
-                  ),
+                color: Theme.of(context).primaryColor,
+              ),
             ),
           ],
         ),
@@ -67,28 +68,28 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
       child: Center(
         child: Column(
           children: [
-          Icon(
-            Icons.loop_outlined,
-            size: 48,
-            color: Theme.of(context).hintColor.withAlpha(100),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            widget.i18n.noHabitsYet,
-            style: TextStyle(
-              color: Theme.of(context).hintColor.withAlpha(128),
-              fontSize: 16,
+            Icon(
+              Icons.loop_outlined,
+              size: 48,
+              color: Theme.of(context).hintColor.withAlpha(100),
             ),
-          ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: () => _showAddHabitDialog(context),
-            icon: const Icon(Icons.add),
-            label: Text(widget.i18n.addHabit),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(
+              widget.i18n.noHabitsYet,
+              style: TextStyle(
+                color: Theme.of(context).hintColor.withAlpha(128),
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: () => _showAddHabitDialog(context),
+              icon: const Icon(Icons.add),
+              label: Text(widget.i18n.addHabit),
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 
@@ -108,7 +109,11 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
     );
   }
 
-  Widget _buildHabitCard(BuildContext context, HabitEntity habit, StatisticsProvider stats) {
+  Widget _buildHabitCard(
+    BuildContext context,
+    HabitEntity habit,
+    StatisticsProvider stats,
+  ) {
     final isCheckedIn = stats.isHabitCheckedInToday(habit.id);
     final streak = stats.getHabitStreak(habit.id);
     final color = _parseColor(habit.color);
@@ -138,8 +143,8 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
                 Text(
                   habit.name,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    fontWeight: FontWeight.w600,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -147,12 +152,10 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
                   Text(
                     habit.description!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.color
-                              ?.withAlpha(128),
-                        ),
+                      color: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.color?.withAlpha(128),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -161,7 +164,10 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
                   children: [
                     if (streak > 0)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.amber.withAlpha(50),
                           borderRadius: BorderRadius.circular(8),
@@ -169,7 +175,11 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.local_fire_department, size: 14, color: Colors.amber),
+                            const Icon(
+                              Icons.local_fire_department,
+                              size: 14,
+                              color: Colors.amber,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               '$streak ${widget.i18n.streakDays}',
@@ -231,13 +241,17 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
             Icon(
               isCheckedIn ? Icons.check_circle : Icons.add_circle_outline,
               size: 20,
-              color: isCheckedIn ? Colors.green : Theme.of(context).primaryColor,
+              color: isCheckedIn
+                  ? Colors.green
+                  : Theme.of(context).primaryColor,
             ),
             const SizedBox(width: 8),
             Text(
               isCheckedIn ? widget.i18n.checkedIn : widget.i18n.checkIn,
               style: TextStyle(
-                color: isCheckedIn ? Colors.green : Theme.of(context).primaryColor,
+                color: isCheckedIn
+                    ? Colors.green
+                    : Theme.of(context).primaryColor,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -248,18 +262,16 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
   }
 
   void _showAddHabitDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => HabitFormDialog(
-        i18n: widget.i18n,
-        onSave: (name, description, color) {
-          context.read<StatisticsProvider>().createHabit(
-                name: name,
-                description: description,
-                color: color,
-              );
-        },
-      ),
+    HabitFormDialog.show(
+      context,
+      i18n: widget.i18n,
+      onSave: (name, description, color) {
+        context.read<StatisticsProvider>().createHabit(
+          name: name,
+          description: description,
+          color: color,
+        );
+      },
     );
   }
 
@@ -276,12 +288,12 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
 
   Color _parseColor(String? hexColor) {
     if (hexColor == null || hexColor.isEmpty) {
-      return const Color(0xFF4CAF50);
+      return AppColors.success;
     }
     try {
       return Color(int.parse(hexColor.replaceAll('#', '0xFF')));
     } catch (e) {
-      return const Color(0xFF4CAF50);
+      return AppColors.success;
     }
   }
 }

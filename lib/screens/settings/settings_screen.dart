@@ -15,6 +15,7 @@ import '../../services/auth_service.dart';
 import '../../widgets/sync/conflict_resolve_dialog.dart';
 import '../../i18n/i18n.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../theme/app_colors.dart';
 import '../../widgets/glass/glass_container.dart';
 import '../../models/database/database_initializer.dart';
 import 'components/export_data_dialog.dart';
@@ -226,7 +227,7 @@ class SettingsScreen extends StatelessWidget {
                               ),
                               icon: const Icon(Icons.arrow_drop_down),
                               dropdownColor: isDark
-                                  ? const Color(0xFF2C2C2C)
+                                  ? AppColors.darkSurface
                                   : Colors.white,
                             ),
                           ),
@@ -281,7 +282,7 @@ class SettingsScreen extends StatelessWidget {
                               ),
                               icon: const Icon(Icons.arrow_drop_down),
                               dropdownColor: isDark
-                                  ? const Color(0xFF2C2C2C)
+                                  ? AppColors.darkSurface
                                   : Colors.white,
                             ),
                           ),
@@ -568,7 +569,7 @@ class SettingsScreen extends StatelessWidget {
                               ),
                               icon: const Icon(Icons.arrow_drop_down),
                               dropdownColor: isDark
-                                  ? const Color(0xFF2C2C2C)
+                                  ? AppColors.darkSurface
                                   : Colors.white,
                             ),
                           ),
