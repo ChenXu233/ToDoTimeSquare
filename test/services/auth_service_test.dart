@@ -221,7 +221,6 @@ void main() {
       test('logout 返回 Future.value()', () async {
         final mockClient = MockClient((request) async {
           fail('Should not call HTTP');
-          return http.Response('', 200);
         });
 
         final service = AuthService(client: mockClient);

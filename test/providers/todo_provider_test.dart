@@ -4,7 +4,6 @@ import 'package:drift/native.dart';
 import 'package:todo_time_square/models/database/app_database.dart';
 import 'package:todo_time_square/models/repositories/todo_repository.dart';
 import 'package:todo_time_square/models/repositories/task_tag_repository.dart';
-import 'package:todo_time_square/models/repositories/todo_repository.dart' show TaskModel, TodoImportance;
 
 /// Creates an in-memory database for testing
 AppDatabase createTestDb() {
@@ -304,7 +303,7 @@ void main() {
 
       final parentId = provider.addTodo('Parent');
       final child1Id = provider.addTodo('Child1', parentId: parentId);
-      final child2Id = provider.addTodo('Child2', parentId: parentId);
+      provider.addTodo('Child2', parentId: parentId);
 
       // Complete child1
       await provider.toggleTodo(child1Id);
@@ -342,7 +341,7 @@ void main() {
 
       final parentId = provider.addTodo('Parent');
       final child1Id = provider.addTodo('Child1', parentId: parentId);
-      final child2Id = provider.addTodo('Child2', parentId: parentId);
+      provider.addTodo('Child2', parentId: parentId);
 
       // Complete parent (which completes all children)
       await provider.toggleTodo(parentId);
@@ -392,9 +391,9 @@ void main() {
       await provider.loadTodos();
 
       final id1 = provider.addTodo('Task1');
-      await Future.delayed(Duration(milliseconds: 10)); // Ensure unique timestamps
-      final id2 = provider.addTodo('Task2');
-      await Future.delayed(Duration(milliseconds: 10));
+      await Future.delayed(
+        Duration(milliseconds: 10),
+      ); // Ensure unique timestamps
       final id3 = provider.addTodo('Task3');
 
       // Move task3 above task1
@@ -411,8 +410,6 @@ void main() {
       await provider.loadTodos();
 
       final id1 = provider.addTodo('Task1');
-      await Future.delayed(Duration(milliseconds: 10));
-      final id2 = provider.addTodo('Task2');
       await Future.delayed(Duration(milliseconds: 10));
       final id3 = provider.addTodo('Task3');
 

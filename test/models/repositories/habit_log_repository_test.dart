@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_time_square/models/database/app_database.dart';
@@ -22,8 +21,8 @@ void main() {
     await db.close();
   });
 
-  int _idCounter = 0;
-  String generateId() => 'test-log-${++_idCounter}';
+  int idCounter = 0;
+  String generateId() => 'test-log-${++idCounter}';
 
   /// 直接插入记录到数据库（绕过 checkIn 的日期匹配逻辑）
   Future<void> directInsert(String habitId, DateTime date, {String? notes, int completedValue = 1}) async {

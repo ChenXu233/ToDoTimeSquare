@@ -2,14 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:todo_time_square/models/database/app_database.dart';
-import 'package:todo_time_square/models/repositories/statistics_repository.dart';
-import 'package:todo_time_square/models/repositories/task_statistics_repository.dart';
-import 'package:todo_time_square/models/repositories/focus_record_repository.dart';
 import 'package:todo_time_square/models/repositories/habit_repository.dart';
 import 'package:todo_time_square/models/repositories/habit_log_repository.dart';
 import 'package:todo_time_square/models/entities/habit_model.dart';
 import 'package:todo_time_square/models/entities/habit_log_model.dart';
-import 'package:todo_time_square/providers/statistics_provider.dart';
 
 /// Creates an in-memory database for testing
 AppDatabase createTestDb() {
@@ -27,16 +23,10 @@ class TestableStatisticsProvider {
   Map<String, int> _habitStreaks = {};
   Map<String, int> _habitTotalCheckIns = {};
 
-  final StatisticsRepository _statsRepo;
-  final TaskStatisticsRepository _taskStatsRepo;
-  final FocusRecordRepository _focusRepo;
   final HabitRepository _habitRepo;
   final HabitLogRepository _habitLogRepo;
 
   TestableStatisticsProvider(
-    this._statsRepo,
-    this._taskStatsRepo,
-    this._focusRepo,
     this._habitRepo,
     this._habitLogRepo,
   );
@@ -146,17 +136,11 @@ class TestableStatisticsProvider {
 
 void main() {
   late AppDatabase testDb;
-  late StatisticsRepository statsRepo;
-  late TaskStatisticsRepository taskStatsRepo;
-  late FocusRecordRepository focusRepo;
   late HabitRepository habitRepo;
   late HabitLogRepository habitLogRepo;
 
   setUp(() {
     testDb = createTestDb();
-    statsRepo = StatisticsRepository(testDb);
-    taskStatsRepo = TaskStatisticsRepository(testDb);
-    focusRepo = FocusRecordRepository(testDb);
     habitRepo = HabitRepository(testDb);
     habitLogRepo = HabitLogRepository(testDb);
     _idCounter = 0;
@@ -169,9 +153,6 @@ void main() {
   // Helper to create provider with real repositories
   TestableStatisticsProvider createProvider() {
     return TestableStatisticsProvider(
-      statsRepo,
-      taskStatsRepo,
-      focusRepo,
       habitRepo,
       habitLogRepo,
     );
@@ -278,7 +259,6 @@ void main() {
       final provider = createProvider();
       await provider.loadHabits();
 
-      final now = DateTime.now();
       for (int i = 0; i < 3; i++) {
         // Use provider's checkIn method which handles the date correctly
         await provider.checkInHabit(habit.id);
