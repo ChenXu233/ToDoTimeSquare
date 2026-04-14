@@ -115,6 +115,12 @@ abstract class APPi18n {
   /// **'Add Task'**
   String get addTask;
 
+  /// Button text to add a new todo
+  ///
+  /// In en, this message translates to:
+  /// **'Add Todo'**
+  String get addTodo;
+
   /// The label for the task name input field
   ///
   /// In en, this message translates to:
@@ -385,6 +391,24 @@ abstract class APPi18n {
   /// **'High'**
   String get high;
 
+  /// Daily frequency label
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get daily;
+
+  /// Weekly frequency label
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get weekly;
+
+  /// Text shown when task has no metadata
+  ///
+  /// In en, this message translates to:
+  /// **'No metadata'**
+  String get noMeta;
+
   /// The validation message for empty title
   ///
   /// In en, this message translates to:
@@ -625,10 +649,10 @@ abstract class APPi18n {
   /// **'No radio stations available'**
   String get noRadioStationsAvailable;
 
-  /// Message when no music is selected
+  /// No music selected message
   ///
   /// In en, this message translates to:
-  /// **'No Music Selected'**
+  /// **'No music selected'**
   String get noMusicSelected;
 
   /// No local music available message
@@ -792,6 +816,18 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'Add Habit'**
   String get addHabit;
+
+  /// Title for current tasks section
+  ///
+  /// In en, this message translates to:
+  /// **'Current Tasks'**
+  String get currentTasks;
+
+  /// Habit label
+  ///
+  /// In en, this message translates to:
+  /// **'Habit'**
+  String get habit;
 
   /// Title for editing an existing habit
   ///
@@ -1038,6 +1074,30 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'Search parent task...'**
   String get searchParentTask;
+
+  /// Placeholder text for task search
+  ///
+  /// In en, this message translates to:
+  /// **'Search tasks...'**
+  String get searchTasks;
+
+  /// Title for completed tasks section
+  ///
+  /// In en, this message translates to:
+  /// **'Completed tasks'**
+  String get completedTasks;
+
+  /// Message when search returns no results
+  ///
+  /// In en, this message translates to:
+  /// **'No results found'**
+  String get noResultsFound;
+
+  /// Hint text for duration selection
+  ///
+  /// In en, this message translates to:
+  /// **'Select duration (hour:min)'**
+  String get selectDurationHint;
 
   /// Text shown when dragging a task to convert it to a subtask
   ///
@@ -1579,59 +1639,47 @@ abstract class APPi18n {
   /// **'Edit Todo'**
   String get editTodo;
 
-  /// Title for add todo dialog
+  /// Task entity type name
   ///
   /// In en, this message translates to:
-  /// **'Add Todo'**
-  String get addTodoTitle;
-
-  /// Hint text for duration selection
-  ///
-  /// In en, this message translates to:
-  /// **'Select Duration (Hours : Minutes)'**
-  String get selectDurationHint;
-
-  /// Text shown when task has no metadata
-  ///
-  /// In en, this message translates to:
-  /// **'No Meta'**
-  String get noMeta;
-
-  /// Entity type name for todo
-  ///
-  /// In en, this message translates to:
-  /// **'Todo'**
+  /// **'Task'**
   String get entityTodo;
 
-  /// Entity type name for focus record
+  /// Focus record entity type name
   ///
   /// In en, this message translates to:
   /// **'Focus Record'**
   String get entityFocusRecord;
 
-  /// Entity type name for habit
+  /// Habit entity type name
   ///
   /// In en, this message translates to:
   /// **'Habit'**
   String get entityHabit;
 
-  /// Entity type name for habit log
+  /// Habit log entity type name
   ///
   /// In en, this message translates to:
   /// **'Habit Log'**
   String get entityHabitLog;
 
-  /// Entity type name for tag
+  /// Tag entity type name
   ///
   /// In en, this message translates to:
   /// **'Tag'**
   String get entityTag;
 
-  /// Entity type name for tag relation
+  /// Tag relation entity type name
   ///
   /// In en, this message translates to:
   /// **'Tag Relation'**
   String get entityTagRelation;
+
+  /// The title for add todo dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Add Todo'**
+  String get addTodoTitle;
 }
 
 class _APPi18nDelegate extends LocalizationsDelegate<APPi18n> {

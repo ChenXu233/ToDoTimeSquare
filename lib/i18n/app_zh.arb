@@ -141,6 +141,18 @@
   "@noTasksYet": {
     "description": "没有任务时显示的消息"
   },
+  "noResultsFound": "未找到匹配结果",
+  "@noResultsFound": {
+    "description": "搜索无结果时显示的消息"
+  },
+  "completedTasks": "已完成任务",
+  "@completedTasks": {
+    "description": "已完成任务区块标题"
+  },
+  "searchTasks": "搜索任务...",
+  "@searchTasks": {
+    "description": "任务搜索框占位符文本"
+  },
   "taskActions": "任务操作",
   "@taskActions": {
     "description": "任务操作菜单标题"
@@ -245,6 +257,26 @@
   "addHabit": "添加习惯",
   "@addHabit": {
     "description": "添加新习惯标题"
+  },
+  "addTodo": "添加任务",
+  "@addTodo": {
+    "description": "添加任务按钮文本"
+  },
+  "currentTasks": "当前任务",
+  "@currentTasks": {
+    "description": "当前任务区块标题"
+  },
+  "habit": "习惯",
+  "@habit": {
+    "description": "习惯标签"
+  },
+  "daily": "每日",
+  "@daily": {
+    "description": "每日周期标签"
+  },
+  "weekly": "每周",
+  "@weekly": {
+    "description": "每周周期标签"
   },
   "editHabit": "编辑习惯",
   "@editHabit": {
@@ -783,9 +815,5 @@
   "entityTagRelation": "标签关系",
   "@entityTagRelation": {
     "description": "标签关系实体类型名称"
-  },
-  "noMusicSelected": "暂无音乐选中",
-  "@noMusicSelected": {
-    "description": "没有选中音乐时显示的消息"
   }
 }

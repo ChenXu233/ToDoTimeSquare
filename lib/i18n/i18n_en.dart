@@ -18,6 +18,9 @@ class APPi18nEn extends APPi18n {
   String get addTask => 'Add Task';
 
   @override
+  String get addTodo => 'Add Todo';
+
+  @override
   String get taskName => 'Task Name';
 
   @override
@@ -154,6 +157,15 @@ class APPi18nEn extends APPi18n {
   String get high => 'High';
 
   @override
+  String get daily => 'Daily';
+
+  @override
+  String get weekly => 'Weekly';
+
+  @override
+  String get noMeta => 'No metadata';
+
+  @override
   String get pleaseEnterTitle => 'Please enter a title';
 
   @override
@@ -278,7 +290,7 @@ class APPi18nEn extends APPi18n {
   String get noRadioStationsAvailable => 'No radio stations available';
 
   @override
-  String get noMusicSelected => 'No Music Selected';
+  String get noMusicSelected => 'No music selected';
 
   @override
   String get noLocalMusicAvailable => 'No local music available';
@@ -368,6 +380,12 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get addHabit => 'Add Habit';
+
+  @override
+  String get currentTasks => 'Current Tasks';
+
+  @override
+  String get habit => 'Habit';
 
   @override
   String get editHabit => 'Edit Habit';
@@ -503,6 +521,18 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get searchParentTask => 'Search parent task...';
+
+  @override
+  String get searchTasks => 'Search tasks...';
+
+  @override
+  String get completedTasks => 'Completed tasks';
+
+  @override
+  String get noResultsFound => 'No results found';
+
+  @override
+  String get selectDurationHint => 'Select duration (hour:min)';
 
   @override
   String get dropToSubtask => 'Release to convert to subtask';
@@ -783,16 +813,7 @@ class APPi18nEn extends APPi18n {
   String get editTodo => 'Edit Todo';
 
   @override
-  String get addTodoTitle => 'Add Todo';
-
-  @override
-  String get selectDurationHint => 'Select Duration (Hours : Minutes)';
-
-  @override
-  String get noMeta => 'No Meta';
-
-  @override
-  String get entityTodo => 'Todo';
+  String get entityTodo => 'Task';
 
   @override
   String get entityFocusRecord => 'Focus Record';
@@ -808,4 +829,7 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get entityTagRelation => 'Tag Relation';
+
+  @override
+  String get addTodoTitle => 'Add Todo';
 }

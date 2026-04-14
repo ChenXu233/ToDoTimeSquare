@@ -12,6 +12,12 @@
   "@addTask": {
     "description": "The label for the add task button"
   },
+
+  "addTodo": "Add Todo",
+  "@addTodo": {
+    "description": "Button text to add a new todo"
+  },
+
   "taskName": "Task Name",
   "@taskName": {
     "description": "The label for the task name input field"
@@ -191,6 +197,18 @@
   "high": "High",
   "@high": {
     "description": "The text for high importance level"
+  },
+  "daily": "Daily",
+  "@daily": {
+    "description": "Daily frequency label"
+  },
+  "weekly": "Weekly",
+  "@weekly": {
+    "description": "Weekly frequency label"
+  },
+  "noMeta": "No metadata",
+  "@noMeta": {
+    "description": "Text shown when task has no metadata"
   },
   "pleaseEnterTitle": "Please enter a title",
   "@pleaseEnterTitle": {
@@ -462,6 +480,16 @@
   "@addHabit": {
     "description": "Title for adding a new habit"
   },
+
+  "currentTasks": "Current Tasks",
+  "@currentTasks": {
+    "description": "Title for current tasks section"
+  },
+
+  "habit": "Habit",
+  "@habit": {
+    "description": "Habit label"
+  },
   "editHabit": "Edit Habit",
   "@editHabit": {
     "description": "Title for editing an existing habit"
@@ -589,6 +617,18 @@
 
   "searchParentTask": "Search parent task...",
   "@searchParentTask": { "description": "Hint text for parent task search" },
+
+  "searchTasks": "Search tasks...",
+  "@searchTasks": { "description": "Placeholder text for task search" },
+
+  "completedTasks": "Completed tasks",
+  "@completedTasks": { "description": "Title for completed tasks section" },
+
+  "noResultsFound": "No results found",
+  "@noResultsFound": { "description": "Message when search returns no results" },
+
+  "selectDurationHint": "Select duration (hour:min)",
+  "@selectDurationHint": { "description": "Hint text for duration selection" },
 
   "dropToSubtask": "Release to convert to subtask",
   "@dropToSubtask": {
@@ -964,44 +1004,30 @@
   "@editTodo": {
     "description": "Title for edit todo dialog"
   },
-  "addTodoTitle": "Add Todo",
-  "@addTodoTitle": {
-    "description": "Title for add todo dialog"
-  },
-  "selectDurationHint": "Select Duration (Hours : Minutes)",
-  "@selectDurationHint": {
-    "description": "Hint text for duration selection"
-  },
-  "noMeta": "No Meta",
-  "@noMeta": {
-    "description": "Text shown when task has no metadata"
-  },
-  "entityTodo": "Todo",
+  "entityTodo": "Task",
   "@entityTodo": {
-    "description": "Entity type name for todo"
+    "description": "Task entity type name"
   },
   "entityFocusRecord": "Focus Record",
   "@entityFocusRecord": {
-    "description": "Entity type name for focus record"
+    "description": "Focus record entity type name"
   },
   "entityHabit": "Habit",
   "@entityHabit": {
-    "description": "Entity type name for habit"
+    "description": "Habit entity type name"
   },
   "entityHabitLog": "Habit Log",
   "@entityHabitLog": {
-    "description": "Entity type name for habit log"
+    "description": "Habit log entity type name"
   },
   "entityTag": "Tag",
   "@entityTag": {
-    "description": "Entity type name for tag"
+    "description": "Tag entity type name"
   },
   "entityTagRelation": "Tag Relation",
   "@entityTagRelation": {
-    "description": "Entity type name for tag relation"
+    "description": "Tag relation entity type name"
   },
-  "noMusicSelected": "No Music Selected",
-  "@noMusicSelected": {
-    "description": "Message when no music is selected"
-  }
+  "addTodoTitle": "Add Todo",
+  "@addTodoTitle": { "description": "The title for add todo dialog" }
 }

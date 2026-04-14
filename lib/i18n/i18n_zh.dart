@@ -18,6 +18,9 @@ class APPi18nZh extends APPi18n {
   String get addTask => '添加任务';
 
   @override
+  String get addTodo => '添加任务';
+
+  @override
   String get taskName => '任务名称';
 
   @override
@@ -151,6 +154,15 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get high => '高';
+
+  @override
+  String get daily => '每日';
+
+  @override
+  String get weekly => '每周';
+
+  @override
+  String get noMeta => '无元数据';
 
   @override
   String get pleaseEnterTitle => '请输入标题';
@@ -368,6 +380,12 @@ class APPi18nZh extends APPi18n {
   String get addHabit => '添加习惯';
 
   @override
+  String get currentTasks => '当前任务';
+
+  @override
+  String get habit => '习惯';
+
+  @override
   String get editHabit => '编辑习惯';
 
   @override
@@ -491,6 +509,18 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get searchParentTask => '搜索父任务...';
+
+  @override
+  String get searchTasks => '搜索任务...';
+
+  @override
+  String get completedTasks => '已完成任务';
+
+  @override
+  String get noResultsFound => '未找到匹配结果';
+
+  @override
+  String get selectDurationHint => '选择时长 (时:分)';
 
   @override
   String get dropToSubtask => '松手转为子任务';
@@ -767,15 +797,6 @@ class APPi18nZh extends APPi18n {
   String get editTodo => '编辑任务';
 
   @override
-  String get addTodoTitle => '添加任务';
-
-  @override
-  String get selectDurationHint => '选择时长 (时:分)';
-
-  @override
-  String get noMeta => '无元数据';
-
-  @override
   String get entityTodo => '任务';
 
   @override
@@ -792,4 +813,7 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get entityTagRelation => '标签关系';
+
+  @override
+  String get addTodoTitle => '添加任务';
 }
