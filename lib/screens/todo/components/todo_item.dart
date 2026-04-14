@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../i18n/i18n.dart';
 import '../../../models/models.dart';
+import '../../../theme/app_colors.dart';
 import '../../../widgets/glass/glass_container.dart';
 import 'todo_draggable.dart';
 
@@ -12,6 +13,8 @@ class TodoItem extends StatefulWidget {
   final VoidCallback onDelete;
   final bool enableReorder;
   final int? reorderIndex;
+  final bool isHabit;
+  final int? habitTargetType; // 0=每日, 1=每周
 
   const TodoItem({
     super.key,
@@ -22,6 +25,8 @@ class TodoItem extends StatefulWidget {
     required this.onDelete,
     this.enableReorder = false,
     this.reorderIndex,
+    this.isHabit = false,
+    this.habitTargetType,
   });
 
   @override
@@ -37,6 +42,9 @@ class _TodoItemState extends State<TodoItem>
 
   double _dragExtent = 0;
   bool _isSwipedOut = false;
+
+  bool get isHabit => widget.isHabit;
+  int? get habitTargetType => widget.habitTargetType;
 
   // 滑动卡住的阈值（固定值，保证跨屏幕一致性）
   static const double _dismissThreshold = 230.0;
@@ -59,13 +67,13 @@ class _TodoItemState extends State<TodoItem>
   Color _getImportanceColor(int importance) {
     switch (importance) {
       case 3: // high
-        return Colors.redAccent;
+        return AppColors.importanceHigh;
       case 2: // medium
-        return Colors.orangeAccent;
+        return AppColors.importanceMedium;
       case 1: // low
-        return Colors.greenAccent;
+        return AppColors.importanceLow;
       default:
-        return Colors.orangeAccent;
+        return AppColors.importanceMedium;
     }
   }
 
@@ -327,6 +335,15 @@ class _TodoItemState extends State<TodoItem>
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  if (isHabit) ...[
+                    const SizedBox(width: 4),
+                    Icon(Icons.repeat, size: 14, color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 2),
+                    Text(
+                      habitTargetType == 0 ? i18n.daily : i18n.weekly,
+                      style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary),
+                    ),
+                  ],
                   Text(
                     widget.todo.description ?? '',
                     maxLines: 1,
