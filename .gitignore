@@ -58,3 +58,7 @@ __pycache__
 # Local secrets
 backend/.env
 .env
+
+# Generated Android build output
+android/build/
+
