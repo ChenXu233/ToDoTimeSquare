@@ -20,8 +20,8 @@ void main() {
     await db.close();
   });
 
-  int _idCounter = 0;
-  String generateId() => 'test-id-${++_idCounter}';
+  int idCounter = 0;
+  String generateId() => 'test-id-${++idCounter}';
 
   DateTime dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
 
@@ -54,7 +54,6 @@ void main() {
 
     test('今日完成任务返回正确数量', () async {
       final now = DateTime.now();
-      final today = dateOnly(now);
 
       await repository.createTask(createTask(
         id: generateId(),
@@ -89,8 +88,6 @@ void main() {
     });
 
     test('未完成任务不计入', () async {
-      final now = DateTime.now();
-
       await repository.createTask(createTask(
         id: generateId(),
         title: 'Incomplete task',
@@ -328,7 +325,7 @@ void main() {
         completedAt: now,
       ));
 
-      final result = await repository.toggleTaskCompletion(taskId);
+      await repository.toggleTaskCompletion(taskId);
 
       final task = await repository.getTaskById(taskId);
       expect(task!.isCompleted, false);
@@ -350,7 +347,7 @@ void main() {
 
       await repository.createTask(originalTask);
 
-      final result = await repository.toggleTaskCompletion(taskId);
+      await repository.toggleTaskCompletion(taskId);
       // updateTask.replace 可能因为某些字段问题返回 false
       // 但我们主要验证状态确实被切换了
       final task = await repository.getTaskById(taskId);
