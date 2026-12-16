@@ -108,12 +108,16 @@ class _AddTodoModalState extends State<AddTodoModal> {
           importance: _defaultImportance.index + 1,
           plannedStartTime: _plannedStartTime,
           parentId: _parentId,
+          clearDescription: _descriptionController.text.isEmpty,
+          clearEstimatedDuration: _estimatedDuration == null,
+          clearPlannedStartTime: _plannedStartTime == null,
+          clearParentId: _parentId == null,
         );
         await provider.updateTodo(updatedTodo);
         // 更新标签
         await provider.setTagsForTask(widget.todo!.id, _selectedTagIds);
       } else {
-        final newTodoId = provider.addTodo(
+        final newTodoId = await provider.addTodo(
           _titleController.text,
           description: _descriptionController.text.isEmpty
               ? null

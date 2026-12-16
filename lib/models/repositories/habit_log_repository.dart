@@ -144,16 +144,34 @@ class HabitLogRepository extends DatabaseAccessor<AppDatabase>
   /// 获取某习惯的连续打卡天数
   Future<int> getStreakDays(String habitId) async {
     final logs = await getLogsByHabitId(habitId);
-    if (logs.isEmpty) return 0;
+    return calculateStreakDays(logs.map((l) => l.date), DateTime.now());
+  }
+
+  /// 一次查询加载多个习惯的打卡记录，避免按习惯逐个查询的 N+1。
+  Future<List<HabitLogEntity>> getLogsByHabitIds(Iterable<String> habitIds) async {
+    final ids = habitIds.toList();
+    if (ids.isEmpty) return const [];
+    final query = select(habitLogs)
+      ..where((l) => l.habitId.isIn(ids))
+      ..orderBy([
+        (l) => OrderingTerm(expression: l.date, mode: OrderingMode.desc),
+      ]);
+    final rows = await query.get();
+    return rows.map(HabitLogEntity.fromRow).toList();
+  }
+
+  /// 由日期集合计算连续打卡天数（不访问数据库，便于批量统计复用）。
+  static int calculateStreakDays(Iterable<DateTime> dates, DateTime now) {
+    if (dates.isEmpty) return 0;
 
     // 获取今天或昨天的记录作为起点
-    final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
     // 按日期排序（从新到旧），去重
-    final sortedDates = logs.map((l) {
-      return DateTime(l.date.year, l.date.month, l.date.day);
-    }).toSet().toList()..sort((a, b) => b.compareTo(a));
+    final sortedDates = dates
+        .map((d) => DateTime(d.year, d.month, d.day))
+        .toSet()
+        .toList()..sort((a, b) => b.compareTo(a));
 
     // 检查今天或昨天是否有记录（streak 不能断超过 1 天）
     final latestDate = sortedDates.first;

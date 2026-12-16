@@ -114,7 +114,15 @@ class MyApp extends StatelessWidget {
           authService: context.read<AuthService>(),
           syncSettings: SyncSettings(baseUrl: context.read<SyncSettingsProvider>().serverUrl),
         )),
-        ChangeNotifierProvider(create: (_) => PomodoroProvider()),
+        ChangeNotifierProvider(
+          create: (context) => PomodoroProvider(
+            pauseBackgroundMusic:
+                context.read<BackgroundMusicProvider>().pauseBackgroundMusic,
+            resumeBackgroundMusic:
+                context.read<BackgroundMusicProvider>().resumeBackgroundMusic,
+            onFocusRecord: context.read<FocusRecordService>().addRecord,
+          ),
+        ),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {

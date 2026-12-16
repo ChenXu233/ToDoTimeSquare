@@ -44,7 +44,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
           title: widget.initialTask!.title,
         );
         if (changed) {
-          provider.startTimer(context);
+          provider.startTimer();
         }
       }
     });
@@ -61,7 +61,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
           title: widget.initialTask!.title,
         );
         if (changed) {
-          provider.startTimer(context);
+          provider.startTimer();
         }
       }
     }
@@ -112,7 +112,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
     await context.read<TodoProvider>().markTodoCompleted(taskId);
     if (!context.mounted) return;
 
-    provider.resetTimer(context, clearTask: true);
+    provider.resetTimer(clearTask: true);
     if (!mounted) return;
 
     setState(() {
@@ -232,7 +232,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                     // Minimal Controls
                     if (provider.isRinging)
                       ElevatedButton(
-                        onPressed: () => provider.stopAlarm(context),
+                        onPressed: () => provider.stopAlarm(),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: Colors.red,
@@ -254,7 +254,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                             children: [
                               IconButton(
                                 onPressed: () =>
-                                    provider.resetTimer(context, clearTask: true),
+                                    provider.resetTimer(clearTask: true),
                                 icon: const Icon(Icons.refresh),
                                 color: fgColor.withAlpha(((0.5) * 255).round()),
                                 iconSize: 24,
@@ -262,8 +262,8 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                               const SizedBox(width: 40),
                               IconButton(
                                 onPressed: provider.isRunning
-                                    ? () => provider.pauseTimer(context)
-                                    : () => provider.startTimer(context),
+                                    ? () => provider.pauseTimer()
+                                    : () => provider.startTimer(),
                                 icon: Icon(
                                   provider.isRunning
                                       ? Icons.pause
@@ -274,7 +274,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                               ),
                               const SizedBox(width: 40),
                               IconButton(
-                                onPressed: () => provider.skipPhase(context),
+                                onPressed: () => provider.skipPhase(),
                                 icon: const Icon(Icons.skip_next),
                                 color: fgColor.withAlpha(((0.5) * 255).round()),
                                 iconSize: 24,

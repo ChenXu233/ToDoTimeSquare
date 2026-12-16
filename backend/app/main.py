@@ -26,11 +26,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Configure CORS for local testing
+# CORS: explicit allow-list from settings; never combine wildcard with credentials.
+_allowed_origins = settings.cors_origin_list
+_allow_all_origins = "*" in _allowed_origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins for local testing
-    allow_credentials=True,
+    allow_origins=_allowed_origins,
+    allow_credentials=not _allow_all_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -41,55 +41,58 @@ class StatisticsRepository extends DatabaseAccessor<AppDatabase>
 
   /// 获取统计概览（单次查询优化版）
   Future<StatisticsOverviewDTO> getOverview() async {
-    // 单次查询获取所有记录
-    final query = select(focusRecords)
-      ..orderBy([(r) => OrderingTerm(expression: r.startTime, mode: OrderingMode.desc)]);
-
-    final rows = await query.get();
-
-    // 在内存中聚合计算
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
     final weekStart = now.subtract(Duration(days: now.weekday - 1));
     final startOfWeek = DateTime(weekStart.year, weekStart.month, weekStart.day);
+    final endOfWeek = startOfWeek.add(const Duration(days: 7));
 
-    int totalMinutes = 0;
-    int todayMinutes = 0;
-    int weekMinutes = 0;
-    int todaySessions = 0;
-    final scores = <double>[];
-    DateTime? lastTime;
+    // SQL 聚合：只回传一行结果，不再把全部专注记录加载到 Dart 内存。
+    final totalSecondsExp = focusRecords.durationSeconds.sum();
+    final totalSessionsExp = focusRecords.id.count();
+    final avgEfficiencyExp = focusRecords.efficiencyScore.avg();
+    final lastRecordExp = focusRecords.startTime.max();
+    final totalRow = await (selectOnly(focusRecords)
+          ..addColumns([
+            totalSecondsExp,
+            totalSessionsExp,
+            avgEfficiencyExp,
+            lastRecordExp,
+          ]))
+        .getSingle();
 
-    for (final row in rows) {
-      final minutes = row.durationSeconds ~/ 60;
-      totalMinutes += minutes;
+    final todaySecondsExp = focusRecords.durationSeconds.sum();
+    final todaySessionsExp = focusRecords.id.count();
+    final todayRow = await (selectOnly(focusRecords)
+          ..addColumns([todaySecondsExp, todaySessionsExp])
+          ..where(
+            focusRecords.startTime.isBiggerOrEqualValue(today) &
+                focusRecords.startTime.isSmallerThanValue(tomorrow),
+          ))
+        .getSingle();
 
-      if (row.startTime.isAfter(today)) {
-        todayMinutes += minutes;
-        todaySessions++;
-      }
+    final weekSecondsExp = focusRecords.durationSeconds.sum();
+    final weekRow = await (selectOnly(focusRecords)
+          ..addColumns([weekSecondsExp])
+          ..where(
+            focusRecords.startTime.isBiggerOrEqualValue(startOfWeek) &
+                focusRecords.startTime.isSmallerThanValue(endOfWeek),
+          ))
+        .getSingle();
 
-      if (row.startTime.isAfter(startOfWeek)) {
-        weekMinutes += minutes;
-      }
-
-      if (row.efficiencyScore != null) {
-        scores.add(row.efficiencyScore!);
-      }
-
-      if (lastTime == null || row.startTime.isAfter(lastTime)) {
-        lastTime = row.startTime;
-      }
-    }
+    final totalSeconds = totalRow.read(totalSecondsExp) ?? 0;
+    final todaySeconds = todayRow.read(todaySecondsExp) ?? 0;
+    final weekSeconds = weekRow.read(weekSecondsExp) ?? 0;
 
     return StatisticsOverviewDTO(
-      totalFocusMinutes: totalMinutes,
-      todayFocusMinutes: todayMinutes,
-      thisWeekFocusMinutes: weekMinutes,
-      todaySessions: todaySessions,
-      totalSessions: rows.length,
-      avgEfficiency: scores.isEmpty ? null : scores.reduce((a, b) => a + b) / scores.length,
-      lastRecordTime: lastTime,
+      totalFocusMinutes: totalSeconds ~/ 60,
+      todayFocusMinutes: todaySeconds ~/ 60,
+      thisWeekFocusMinutes: weekSeconds ~/ 60,
+      todaySessions: todayRow.read(todaySessionsExp) ?? 0,
+      totalSessions: totalRow.read(totalSessionsExp) ?? 0,
+      avgEfficiency: totalRow.read(avgEfficiencyExp),
+      lastRecordTime: totalRow.read(lastRecordExp),
     );
   }
 
@@ -97,7 +100,11 @@ class StatisticsRepository extends DatabaseAccessor<AppDatabase>
 
   /// 获取最近 N 天每日统计（优化版：减少对象创建）
   Future<List<DailyStatisticsDTO>> getDailyStats({int days = 30}) async {
+    final now = DateTime.now();
+    final startDate = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: days - 1));
     final query = select(focusRecords)
+      ..where((r) => r.startTime.isBiggerOrEqualValue(startDate))
       ..orderBy([(r) => OrderingTerm(expression: r.startTime, mode: OrderingMode.desc)]);
 
     final rows = await query.get();

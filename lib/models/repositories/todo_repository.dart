@@ -18,6 +18,8 @@ class TaskModel {
   final DateTime? plannedStartTime;
   final bool isCompleted;
   final String? parentId;
+  /// 同一父任务下的手动排序序号，越小越靠前
+  final int sortOrder;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? completedAt;
@@ -31,6 +33,7 @@ class TaskModel {
     this.plannedStartTime,
     required this.isCompleted,
     this.parentId,
+    this.sortOrder = 0,
     required this.createdAt,
     required this.updatedAt,
     this.completedAt,
@@ -47,6 +50,7 @@ class TaskModel {
       plannedStartTime: todo.plannedStartTime,
       isCompleted: todo.isCompleted,
       parentId: todo.parentId,
+      sortOrder: todo.sortOrder,
       createdAt: todo.createdAt,
       updatedAt: todo.updatedAt,
       completedAt: todo.completedAt,
@@ -64,6 +68,7 @@ class TaskModel {
       plannedStartTime: plannedStartTime != null ? Value(plannedStartTime!) : const Value.absent(),
       isCompleted: Value(isCompleted),
       parentId: parentId != null ? Value(parentId!) : const Value.absent(),
+      sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       completedAt: completedAt != null ? Value(completedAt!) : const Value.absent(),
@@ -88,6 +93,10 @@ class TodoRepository extends DatabaseAccessor<AppDatabase> with _$TodoRepository
               mode: OrderingMode.asc,
             ),
         (t) => OrderingTerm(
+              expression: t.sortOrder,
+              mode: OrderingMode.asc,
+            ),
+        (t) => OrderingTerm(
               expression: t.createdAt,
               mode: OrderingMode.desc,
             ),
@@ -100,7 +109,10 @@ class TodoRepository extends DatabaseAccessor<AppDatabase> with _$TodoRepository
   Future<List<TaskModel>> getIncompleteTasks() async {
     final query = select(todos)
       ..where((t) => t.isCompleted.equals(false))
-      ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)]);
+      ..orderBy([
+        (t) => OrderingTerm(expression: t.sortOrder, mode: OrderingMode.asc),
+        (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+      ]);
     final rows = await query.get();
     return rows.map(TaskModel.fromRow).toList();
   }
@@ -125,7 +137,11 @@ class TodoRepository extends DatabaseAccessor<AppDatabase> with _$TodoRepository
   Future<List<TaskModel>> getSubTasks(String parentId) async {
     final query = select(todos)
       ..where((t) => t.parentId.equals(parentId))
-      ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)]);
+      ..orderBy([
+        (t) => OrderingTerm(expression: t.isCompleted, mode: OrderingMode.asc),
+        (t) => OrderingTerm(expression: t.sortOrder, mode: OrderingMode.asc),
+        (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+      ]);
     final rows = await query.get();
     return rows.map(TaskModel.fromRow).toList();
   }
@@ -136,6 +152,7 @@ class TodoRepository extends DatabaseAccessor<AppDatabase> with _$TodoRepository
       ..where((t) => t.parentId.isNull())
       ..orderBy([
         (t) => OrderingTerm(expression: t.isCompleted, mode: OrderingMode.asc),
+        (t) => OrderingTerm(expression: t.sortOrder, mode: OrderingMode.asc),
         (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
       ]);
     final rows = await query.get();
@@ -157,17 +174,33 @@ class TodoRepository extends DatabaseAccessor<AppDatabase> with _$TodoRepository
     final rowsAffected = await (update(todos)..where((t) => t.id.equals(task.id))).write(
       TodosCompanion(
         title: Value(task.title),
-        description: task.description != null ? Value(task.description!) : const Value.absent(),
-        estimatedDuration: task.estimatedDuration != null ? Value(task.estimatedDuration!) : const Value.absent(),
+        description: Value(task.description),
+        estimatedDuration: Value(task.estimatedDuration),
         importance: Value(task.importance),
-        plannedStartTime: task.plannedStartTime != null ? Value(task.plannedStartTime!) : const Value.absent(),
+        plannedStartTime: Value(task.plannedStartTime),
         isCompleted: Value(task.isCompleted),
-        parentId: task.parentId != null ? Value(task.parentId!) : const Value.absent(),
+        parentId: Value(task.parentId),
+        sortOrder: Value(task.sortOrder),
         updatedAt: Value(task.updatedAt),
-        completedAt: task.completedAt != null ? Value(task.completedAt!) : const Value(null),
+        completedAt: Value(task.completedAt),
       ),
     );
     return rowsAffected > 0;
+  }
+
+  /// 批量持久化手动排序结果（单事务）。
+  Future<void> updateSortOrders(List<TaskModel> tasks) async {
+    if (tasks.isEmpty) return;
+    await transaction(() async {
+      for (final task in tasks) {
+        await (update(todos)..where((t) => t.id.equals(task.id))).write(
+          TodosCompanion(
+            sortOrder: Value(task.sortOrder),
+            updatedAt: Value(task.updatedAt),
+          ),
+        );
+      }
+    });
   }
 
   /// 切换任务完成状态
@@ -298,20 +331,31 @@ extension TaskModelExtension on TaskModel {
     DateTime? plannedStartTime,
     bool? isCompleted,
     String? parentId,
+    int? sortOrder,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? completedAt,
+    bool clearDescription = false,
+    bool clearEstimatedDuration = false,
+    bool clearPlannedStartTime = false,
+    bool clearParentId = false,
     bool clearCompletedAt = false,
   }) {
     return TaskModel(
       id: id ?? this.id,
       title: title ?? this.title,
-      description: description ?? this.description,
-      estimatedDuration: estimatedDuration ?? this.estimatedDuration,
+      description:
+          clearDescription ? null : (description ?? this.description),
+      estimatedDuration: clearEstimatedDuration
+          ? null
+          : (estimatedDuration ?? this.estimatedDuration),
       importance: importance ?? this.importance,
-      plannedStartTime: plannedStartTime ?? this.plannedStartTime,
+      plannedStartTime: clearPlannedStartTime
+          ? null
+          : (plannedStartTime ?? this.plannedStartTime),
       isCompleted: isCompleted ?? this.isCompleted,
-      parentId: parentId ?? this.parentId,
+      parentId: clearParentId ? null : (parentId ?? this.parentId),
+      sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),

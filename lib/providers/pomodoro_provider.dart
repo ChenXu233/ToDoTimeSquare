@@ -3,12 +3,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/notification_service.dart';
-import '../services/focus_record_service.dart';
 import '../models/repositories/focus_record_repository.dart';
-import 'background_music_provider.dart';
 
 enum PomodoroStatus { focus, shortBreak }
 
@@ -52,10 +49,22 @@ class PomodoroProvider extends ChangeNotifier {
 
   String? _currentTaskId;
   String? _currentTaskTitle;
+  final Future<void> Function() _pauseBackgroundMusic;
+  final Future<void> Function() _resumeBackgroundMusic;
+  final Future<void> Function(FocusRecordModel) _recordFocus;
 
-  PomodoroProvider() {
+  PomodoroProvider({
+    Future<void> Function()? pauseBackgroundMusic,
+    Future<void> Function()? resumeBackgroundMusic,
+    Future<void> Function(FocusRecordModel)? onFocusRecord,
+  })  : _pauseBackgroundMusic = pauseBackgroundMusic ?? _noop,
+        _resumeBackgroundMusic = resumeBackgroundMusic ?? _noop,
+        _recordFocus = onFocusRecord ?? _noopRecord {
     _loadSettings();
   }
+
+  static Future<void> _noop() async {}
+  static Future<void> _noopRecord(FocusRecordModel _) async {}
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
@@ -213,26 +222,26 @@ class PomodoroProvider extends ChangeNotifier {
     return value;
   }
 
-  void startTimer(BuildContext context) {
+  void startTimer() {
     if (_timer != null) return;
     if (_isRinging) {
-      stopAlarm(context);
+      stopAlarm();
       return;
     }
     _isRunning = true;
     _targetTime = DateTime.now().add(Duration(seconds: _remainingSeconds));
     _saveState();
-    _startTimerInternal(context);
+    _startTimerInternal();
     _scheduleNotification();
     // Start/resume background music when timer starts (only if enabled in settings)
     if (_autoPlayBackgroundMusic) {
-      context.read<BackgroundMusicProvider>().resumeBackgroundMusic();
+      _resumeBackgroundMusic();
     }
 
     notifyListeners();
   }
 
-  void _startTimerInternal(BuildContext context) {
+  void _startTimerInternal() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       final now = DateTime.now();
@@ -252,7 +261,7 @@ class PomodoroProvider extends ChangeNotifier {
 
         // Record statistics if it was a focus session
         if (_status == PomodoroStatus.focus) {
-          context.read<FocusRecordService>().addRecord(
+          _recordFocus(
             FocusRecordModel(
               id: DateTime.now().toIso8601String(),
               startTime: DateTime.now().subtract(
@@ -279,12 +288,12 @@ class PomodoroProvider extends ChangeNotifier {
             ongoing: true,
           );
         }
-        _startAlarm(context);
+        _startAlarm();
       }
     });
   }
 
-  void pauseTimer(BuildContext context) {
+  void pauseTimer() {
     _timer?.cancel();
     _timer = null;
     _isRunning = false;
@@ -292,7 +301,7 @@ class PomodoroProvider extends ChangeNotifier {
     _saveState();
     _cancelNotification();
     // Pause background music when timer pauses
-    context.read<BackgroundMusicProvider>().pauseBackgroundMusic();
+    _pauseBackgroundMusic();
     notifyListeners();
   }
 
@@ -321,7 +330,7 @@ class PomodoroProvider extends ChangeNotifier {
     return true;
   }
 
-  void resetTimer(BuildContext context, {bool clearTask = false}) {
+  void resetTimer({bool clearTask = false}) {
     _timer?.cancel();
     _timer = null;
     _isRunning = false;
@@ -343,23 +352,23 @@ class PomodoroProvider extends ChangeNotifier {
     _saveState();
     _cancelNotification();
     // Ensure background music is paused on reset
-    context.read<BackgroundMusicProvider>().pauseBackgroundMusic();
+    _pauseBackgroundMusic();
     notifyListeners();
   }
 
-  void skipPhase(BuildContext context) {
-    pauseTimer(context);
+  void skipPhase() {
+    pauseTimer();
     if (_isRinging) {
-      stopAlarm(context);
+      stopAlarm();
     } else {
       _switchNextStatus();
-      startTimer(context);
+      startTimer();
     }
   }
 
-  void setStatus(BuildContext context, PomodoroStatus status) {
-    pauseTimer(context);
-    stopAlarm(context);
+  void setStatus(PomodoroStatus status) {
+    pauseTimer();
+    stopAlarm();
     _status = status;
     switch (_status) {
       case PomodoroStatus.focus:
@@ -373,11 +382,11 @@ class PomodoroProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _startAlarm(BuildContext context) async {
+  Future<void> _startAlarm() async {
     _isRinging = true;
     notifyListeners();
     // stop background music (if any) when alarm starts
-    await context.read<BackgroundMusicProvider>().pauseBackgroundMusic();
+    await _pauseBackgroundMusic();
     try {
       // Stop any previous playback to avoid races
       await _audioPlayer.stop();
@@ -424,13 +433,13 @@ class PomodoroProvider extends ChangeNotifier {
     }
   }
 
-  void stopAlarm(BuildContext context) {
+  void stopAlarm() {
     if (_isRinging) {
       _isRinging = false;
       _audioPlayer.stop();
       _cancelNotification();
       _switchNextStatus();
-      startTimer(context); // Auto start next phase
+      startTimer(); // Auto start next phase
       // startTimer will resume background music if set
       notifyListeners();
     }

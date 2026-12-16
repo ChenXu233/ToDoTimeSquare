@@ -55,3 +55,6 @@ __pycache__
 .ruff_cache/
 .pdm-python
 .venv
+# Local secrets
+backend/.env
+.env

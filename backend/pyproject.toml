@@ -26,6 +26,8 @@ license = {text = "MIT"}
 [project.optional-dependencies]
 dev = [
     "alembic>=1.17.2",
+    "pytest>=9.2.0",
+    "httpx>=0.29.0",
 ]
 [tool.pdm]
 distribution = false
@@ -35,3 +37,7 @@ distribution = false
 "start" = "pdm run uvicorn app.main:app --host 0.0.0.0 --port 8000"
 "alembic-upgrade" = "alembic upgrade head"
 "alembic-gen" = "alembic revision --autogenerate -m"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

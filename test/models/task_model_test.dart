@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_time_square/models/repositories/todo_repository.dart';
 import 'package:todo_time_square/models/database/app_database.dart';
@@ -158,6 +157,7 @@ void main() {
           plannedStartTime: DateTime(2024, 2, 1, 10, 0),
           isCompleted: true,
           parentId: 'parent-1',
+          sortOrder: 3,
           createdAt: now,
           updatedAt: now,
           completedAt: now,
@@ -173,6 +173,7 @@ void main() {
         expect(result.plannedStartTime, DateTime(2024, 2, 1, 10, 0));
         expect(result.isCompleted, true);
         expect(result.parentId, 'parent-1');
+        expect(result.sortOrder, 3);
         expect(result.createdAt, now);
         expect(result.updatedAt, now);
         expect(result.completedAt, now);
@@ -188,6 +189,7 @@ void main() {
           plannedStartTime: null,
           isCompleted: false,
           parentId: null,
+          sortOrder: 0,
           createdAt: now,
           updatedAt: now,
           completedAt: null,

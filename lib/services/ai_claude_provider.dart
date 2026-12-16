@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'ai_provider.dart';
 
@@ -73,10 +74,15 @@ class ClaudeProvider implements AIProvider {
           final firstBlock = content.first as Map<String, dynamic>;
           return firstBlock['text'] as String?;
         }
+      } else {
+        debugPrint(
+          'Claude API request failed with status ${response.statusCode}: '
+          '${response.body.length > 200 ? response.body.substring(0, 200) : response.body}',
+        );
       }
       return null;
     } catch (e) {
-      // 实际应用中应该记录日志
+      debugPrint('Claude API request error: $e');
       return null;
     }
   }
@@ -130,9 +136,13 @@ class ClaudeProvider implements AIProvider {
             }
           }
         }
+      } else {
+        debugPrint(
+          'Claude streaming request failed with status ${response.statusCode}',
+        );
       }
     } catch (e) {
-      // 流式错误处理
+      debugPrint('Claude streaming request error: $e');
     }
   }
 

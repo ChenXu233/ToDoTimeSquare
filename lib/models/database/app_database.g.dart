@@ -102,6 +102,18 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -147,6 +159,7 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
     plannedStartTime,
     isCompleted,
     parentId,
+    sortOrder,
     createdAt,
     updatedAt,
     completedAt,
@@ -224,6 +237,12 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
         parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
       );
     }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -286,6 +305,10 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
         DriftSqlType.string,
         data['${effectivePrefix}parent_id'],
       ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -316,6 +339,10 @@ class Todo extends DataClass implements Insertable<Todo> {
   final DateTime? plannedStartTime;
   final bool isCompleted;
   final String? parentId;
+
+  /// 手动排序序号：同一父任务下越小越靠前。
+  /// 0 是迁移旧数据时的默认值，同值回退到 createdAt 倒序。
+  final int sortOrder;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? completedAt;
@@ -328,6 +355,7 @@ class Todo extends DataClass implements Insertable<Todo> {
     this.plannedStartTime,
     required this.isCompleted,
     this.parentId,
+    required this.sortOrder,
     required this.createdAt,
     required this.updatedAt,
     this.completedAt,
@@ -351,6 +379,7 @@ class Todo extends DataClass implements Insertable<Todo> {
     if (!nullToAbsent || parentId != null) {
       map['parent_id'] = Variable<String>(parentId);
     }
+    map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || completedAt != null) {
@@ -377,6 +406,7 @@ class Todo extends DataClass implements Insertable<Todo> {
       parentId: parentId == null && nullToAbsent
           ? const Value.absent()
           : Value(parentId),
+      sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       completedAt: completedAt == null && nullToAbsent
@@ -401,6 +431,7 @@ class Todo extends DataClass implements Insertable<Todo> {
       ),
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
       parentId: serializer.fromJson<String?>(json['parentId']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
@@ -418,6 +449,7 @@ class Todo extends DataClass implements Insertable<Todo> {
       'plannedStartTime': serializer.toJson<DateTime?>(plannedStartTime),
       'isCompleted': serializer.toJson<bool>(isCompleted),
       'parentId': serializer.toJson<String?>(parentId),
+      'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
@@ -433,6 +465,7 @@ class Todo extends DataClass implements Insertable<Todo> {
     Value<DateTime?> plannedStartTime = const Value.absent(),
     bool? isCompleted,
     Value<String?> parentId = const Value.absent(),
+    int? sortOrder,
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> completedAt = const Value.absent(),
@@ -449,6 +482,7 @@ class Todo extends DataClass implements Insertable<Todo> {
         : this.plannedStartTime,
     isCompleted: isCompleted ?? this.isCompleted,
     parentId: parentId.present ? parentId.value : this.parentId,
+    sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
@@ -473,6 +507,7 @@ class Todo extends DataClass implements Insertable<Todo> {
           ? data.isCompleted.value
           : this.isCompleted,
       parentId: data.parentId.present ? data.parentId.value : this.parentId,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       completedAt: data.completedAt.present
@@ -492,6 +527,7 @@ class Todo extends DataClass implements Insertable<Todo> {
           ..write('plannedStartTime: $plannedStartTime, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('parentId: $parentId, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('completedAt: $completedAt')
@@ -509,6 +545,7 @@ class Todo extends DataClass implements Insertable<Todo> {
     plannedStartTime,
     isCompleted,
     parentId,
+    sortOrder,
     createdAt,
     updatedAt,
     completedAt,
@@ -525,6 +562,7 @@ class Todo extends DataClass implements Insertable<Todo> {
           other.plannedStartTime == this.plannedStartTime &&
           other.isCompleted == this.isCompleted &&
           other.parentId == this.parentId &&
+          other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.completedAt == this.completedAt);
@@ -539,6 +577,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
   final Value<DateTime?> plannedStartTime;
   final Value<bool> isCompleted;
   final Value<String?> parentId;
+  final Value<int> sortOrder;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> completedAt;
@@ -552,6 +591,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     this.plannedStartTime = const Value.absent(),
     this.isCompleted = const Value.absent(),
     this.parentId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.completedAt = const Value.absent(),
@@ -566,6 +606,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     this.plannedStartTime = const Value.absent(),
     this.isCompleted = const Value.absent(),
     this.parentId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.completedAt = const Value.absent(),
@@ -581,6 +622,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     Expression<DateTime>? plannedStartTime,
     Expression<bool>? isCompleted,
     Expression<String>? parentId,
+    Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? completedAt,
@@ -595,6 +637,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
       if (plannedStartTime != null) 'planned_start_time': plannedStartTime,
       if (isCompleted != null) 'is_completed': isCompleted,
       if (parentId != null) 'parent_id': parentId,
+      if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (completedAt != null) 'completed_at': completedAt,
@@ -611,6 +654,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     Value<DateTime?>? plannedStartTime,
     Value<bool>? isCompleted,
     Value<String?>? parentId,
+    Value<int>? sortOrder,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? completedAt,
@@ -625,6 +669,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
       plannedStartTime: plannedStartTime ?? this.plannedStartTime,
       isCompleted: isCompleted ?? this.isCompleted,
       parentId: parentId ?? this.parentId,
+      sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       completedAt: completedAt ?? this.completedAt,
@@ -659,6 +704,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     if (parentId.present) {
       map['parent_id'] = Variable<String>(parentId.value);
     }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -685,6 +733,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
           ..write('plannedStartTime: $plannedStartTime, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('parentId: $parentId, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('completedAt: $completedAt, ')
@@ -3635,6 +3684,66 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $SyncMetadataTableTable syncMetadataTable =
       $SyncMetadataTableTable(this);
+  late final Index todosParentIdIdx = Index(
+    'todos_parent_id_idx',
+    'CREATE INDEX todos_parent_id_idx ON todos (parent_id)',
+  );
+  late final Index todosIsCompletedIdx = Index(
+    'todos_is_completed_idx',
+    'CREATE INDEX todos_is_completed_idx ON todos (is_completed)',
+  );
+  late final Index todosCreatedAtIdx = Index(
+    'todos_created_at_idx',
+    'CREATE INDEX todos_created_at_idx ON todos (created_at)',
+  );
+  late final Index todosPlannedStartTimeIdx = Index(
+    'todos_planned_start_time_idx',
+    'CREATE INDEX todos_planned_start_time_idx ON todos (planned_start_time)',
+  );
+  late final Index todosUpdatedAtIdx = Index(
+    'todos_updated_at_idx',
+    'CREATE INDEX todos_updated_at_idx ON todos (updated_at)',
+  );
+  late final Index todosCompletedAtIdx = Index(
+    'todos_completed_at_idx',
+    'CREATE INDEX todos_completed_at_idx ON todos (completed_at)',
+  );
+  late final Index focusRecordsTaskIdIdx = Index(
+    'focus_records_task_id_idx',
+    'CREATE INDEX focus_records_task_id_idx ON focus_records (task_id)',
+  );
+  late final Index focusRecordsStartTimeIdx = Index(
+    'focus_records_start_time_idx',
+    'CREATE INDEX focus_records_start_time_idx ON focus_records (start_time)',
+  );
+  late final Index focusRecordsCreatedAtIdx = Index(
+    'focus_records_created_at_idx',
+    'CREATE INDEX focus_records_created_at_idx ON focus_records (created_at)',
+  );
+  late final Index habitsIsActiveIdx = Index(
+    'habits_is_active_idx',
+    'CREATE INDEX habits_is_active_idx ON habits (is_active)',
+  );
+  late final Index habitsCreatedAtIdx = Index(
+    'habits_created_at_idx',
+    'CREATE INDEX habits_created_at_idx ON habits (created_at)',
+  );
+  late final Index habitsLinkedTodoIdIdx = Index(
+    'habits_linked_todo_id_idx',
+    'CREATE INDEX habits_linked_todo_id_idx ON habits (linked_todo_id)',
+  );
+  late final Index habitLogsHabitIdIdx = Index(
+    'habit_logs_habit_id_idx',
+    'CREATE INDEX habit_logs_habit_id_idx ON habit_logs (habit_id)',
+  );
+  late final Index habitLogsDateIdx = Index(
+    'habit_logs_date_idx',
+    'CREATE INDEX habit_logs_date_idx ON habit_logs (date)',
+  );
+  late final Index habitLogsHabitIdDateIdx = Index(
+    'habit_logs_habit_id_date_idx',
+    'CREATE INDEX habit_logs_habit_id_date_idx ON habit_logs (habit_id, date)',
+  );
   late final Index taskTagsUserIdIdx = Index(
     'task_tags_user_id_idx',
     'CREATE INDEX task_tags_user_id_idx ON task_tags (user_id)',
@@ -3651,6 +3760,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'task_tag_relations_tag_id_idx',
     'CREATE INDEX task_tag_relations_tag_id_idx ON task_tag_relations (tag_id)',
   );
+  late final Index syncMetadataSyncStatusIdx = Index(
+    'sync_metadata_sync_status_idx',
+    'CREATE INDEX sync_metadata_sync_status_idx ON sync_metadata_table (sync_status)',
+  );
+  late final Index syncMetadataUpdatedAtIdx = Index(
+    'sync_metadata_updated_at_idx',
+    'CREATE INDEX sync_metadata_updated_at_idx ON sync_metadata_table (updated_at)',
+  );
+  late final Index syncMetadataEntityTypeIdx = Index(
+    'sync_metadata_entity_type_idx',
+    'CREATE INDEX sync_metadata_entity_type_idx ON sync_metadata_table (entity_type)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3663,10 +3784,28 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     taskTags,
     taskTagRelations,
     syncMetadataTable,
+    todosParentIdIdx,
+    todosIsCompletedIdx,
+    todosCreatedAtIdx,
+    todosPlannedStartTimeIdx,
+    todosUpdatedAtIdx,
+    todosCompletedAtIdx,
+    focusRecordsTaskIdIdx,
+    focusRecordsStartTimeIdx,
+    focusRecordsCreatedAtIdx,
+    habitsIsActiveIdx,
+    habitsCreatedAtIdx,
+    habitsLinkedTodoIdIdx,
+    habitLogsHabitIdIdx,
+    habitLogsDateIdx,
+    habitLogsHabitIdDateIdx,
     taskTagsUserIdIdx,
     taskTagsTypeIdx,
     taskTagRelationsTodoIdIdx,
     taskTagRelationsTagIdIdx,
+    syncMetadataSyncStatusIdx,
+    syncMetadataUpdatedAtIdx,
+    syncMetadataEntityTypeIdx,
   ];
 }
 
@@ -3680,6 +3819,7 @@ typedef $$TodosTableCreateCompanionBuilder =
       Value<DateTime?> plannedStartTime,
       Value<bool> isCompleted,
       Value<String?> parentId,
+      Value<int> sortOrder,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> completedAt,
@@ -3695,6 +3835,7 @@ typedef $$TodosTableUpdateCompanionBuilder =
       Value<DateTime?> plannedStartTime,
       Value<bool> isCompleted,
       Value<String?> parentId,
+      Value<int> sortOrder,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> completedAt,
@@ -3746,6 +3887,11 @@ class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
 
   ColumnFilters<String> get parentId => $composableBuilder(
     column: $table.parentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3814,6 +3960,11 @@ class $$TodosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3873,6 +4024,9 @@ class $$TodosTableAnnotationComposer
   GeneratedColumn<String> get parentId =>
       $composableBuilder(column: $table.parentId, builder: (column) => column);
 
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -3921,6 +4075,7 @@ class $$TodosTableTableManager
                 Value<DateTime?> plannedStartTime = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
                 Value<String?> parentId = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
@@ -3934,6 +4089,7 @@ class $$TodosTableTableManager
                 plannedStartTime: plannedStartTime,
                 isCompleted: isCompleted,
                 parentId: parentId,
+                sortOrder: sortOrder,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 completedAt: completedAt,
@@ -3949,6 +4105,7 @@ class $$TodosTableTableManager
                 Value<DateTime?> plannedStartTime = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
                 Value<String?> parentId = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
@@ -3962,6 +4119,7 @@ class $$TodosTableTableManager
                 plannedStartTime: plannedStartTime,
                 isCompleted: isCompleted,
                 parentId: parentId,
+                sortOrder: sortOrder,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 completedAt: completedAt,

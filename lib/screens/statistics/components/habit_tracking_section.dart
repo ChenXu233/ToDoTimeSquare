@@ -4,7 +4,7 @@ import '../../../i18n/i18n.dart';
 import '../../../theme/app_colors.dart';
 import '../../../models/entities/habit_model.dart';
 import '../../../widgets/glass/glass_container.dart';
-import '../../../providers/statistics_provider.dart';
+import '../../../providers/habit_provider.dart';
 import 'habit_form_dialog.dart';
 
 /// 习惯追踪区块组件
@@ -25,7 +25,7 @@ class HabitTrackingSection extends StatefulWidget {
 class _HabitTrackingSectionState extends State<HabitTrackingSection> {
   @override
   Widget build(BuildContext context) {
-    final stats = context.watch<StatisticsProvider>();
+    final stats = context.watch<HabitProvider>();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,7 +93,7 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
     );
   }
 
-  Widget _buildHabitGrid(BuildContext context, StatisticsProvider stats) {
+  Widget _buildHabitGrid(BuildContext context, HabitProvider stats) {
     return Column(
       children: [
         // 习惯卡片列表
@@ -112,7 +112,7 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
   Widget _buildHabitCard(
     BuildContext context,
     HabitEntity habit,
-    StatisticsProvider stats,
+    HabitProvider stats,
   ) {
     final isCheckedIn = stats.isHabitCheckedInToday(habit.id);
     final streak = stats.getHabitStreak(habit.id);
@@ -209,7 +209,7 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
     HabitEntity habit,
     bool isCheckedIn,
   ) {
-    final stats = context.read<StatisticsProvider>();
+    final stats = context.read<HabitProvider>();
 
     return InkWell(
       onTap: () async {
@@ -217,7 +217,7 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
           await stats.uncheckHabit(habit.id);
         } else {
           await stats.checkInHabit(habit.id);
-          if (mounted) {
+          if (context.mounted) {
             _showCheckInSuccess(widget.i18n);
           }
         }
@@ -266,7 +266,7 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
       context,
       i18n: widget.i18n,
       onSave: (name, description, color) {
-        context.read<StatisticsProvider>().createHabit(
+        context.read<HabitProvider>().createHabit(
           name: name,
           description: description,
           color: color,
