@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'i18n_en.dart';
@@ -777,6 +777,96 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'Top {count}'**
   String topRanking(int count);
+
+  /// Title for the focus trend chart
+  ///
+  /// In en, this message translates to:
+  /// **'Focus Trend'**
+  String get focusTrend;
+
+  /// Range selector label for last 7 days
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get last7Days;
+
+  /// Range selector label for last 30 days
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get last30Days;
+
+  /// Total focus minutes inside the selected trend range
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get rangeTotal;
+
+  /// Average focus minutes per day inside the selected range
+  ///
+  /// In en, this message translates to:
+  /// **'Daily avg'**
+  String get dailyAverage;
+
+  /// Best single day focus minutes inside the selected range
+  ///
+  /// In en, this message translates to:
+  /// **'Best day'**
+  String get bestDay;
+
+  /// Title for task importance distribution
+  ///
+  /// In en, this message translates to:
+  /// **'Importance breakdown'**
+  String get importanceBreakdown;
+
+  /// Number of tasks created today
+  ///
+  /// In en, this message translates to:
+  /// **'Created today'**
+  String get todayCreated;
+
+  /// Number of tasks completed today
+  ///
+  /// In en, this message translates to:
+  /// **'Completed today'**
+  String get todayCompleted;
+
+  /// Label for total accumulated focus sessions
+  ///
+  /// In en, this message translates to:
+  /// **'Total sessions'**
+  String get totalSessions;
+
+  /// Label for average efficiency score
+  ///
+  /// In en, this message translates to:
+  /// **'Avg efficiency'**
+  String get averageEfficiency;
+
+  /// Button label to expand a list
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get showMore;
+
+  /// Button label to collapse a list
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// Call to action shown when there is no focus data
+  ///
+  /// In en, this message translates to:
+  /// **'Start focusing'**
+  String get startFocusNow;
+
+  /// Tooltip for refresh action
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
 
   /// Title for habit tracking section
   ///

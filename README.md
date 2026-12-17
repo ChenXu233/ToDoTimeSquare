@@ -16,7 +16,7 @@ Todo Time Square 是一款面向追求灵活节奏用户的生产力应用：把
 - **任务管理**：主任务/子任务、拖拽排序（持久化保存）、重要程度、预计时长、计划开始时间、标签；
 - **番茄钟**：专注/休息阶段、自定义时长与提醒方式、结束时统计入账，可配合背景音乐；
 - **习惯追踪**：每日/每周习惯、连续打卡天数、今日打卡进度；
-- **统计报表**：专注概览、近 N 天趋势、任务完成率与排行；
+- **统计报表**：统一玻璃拟态的响应式统计页——今日专注 Hero 概览、7/30 天趋势切换（缺失日期补零、本地化星期、悬浮详情、合计/日均/最佳日）、任务完成率环与重要性分布、Top 5 可展开专注排行、紧凑习惯打卡区；
 - **云同步**：FastAPI 后端 + JWT 认证，本地变更增量上传、服务端变更事务合并与冲突解决；
 - **AI 任务拆解**：在新建任务时可调用 Claude 进行任务分析（需要自行配置 API Key）；
 - **数据与界面**：JSON/CSV 导入导出、中英文国际化、浅色/深色主题与 Liquid Glass 风格组件；
@@ -67,17 +67,21 @@ pdm run dev              # http://localhost:8000
 
 ```powershell
 # Flutter
-flutter analyze --no-fatal-infos
+flutter analyze
 flutter test --no-pub --coverage
+dart run tool/check_coverage.dart 50   # 可维护源码覆盖率门槛（排除 .g.dart / i18n 生成文件）
+
+# 仅在 UI 变化需要更新统计页截图基线时运行
+flutter test --no-pub --update-goldens test/screens/statistics/statistics_golden_test.dart
 
 # Backend
 cd backend
 pdm run pytest -q
 ```
 
-- `.github/workflows/ci.yaml`：push（main/dev）与 PR 时执行 Flutter 静态检查 + 测试 + 覆盖率归档，以及后端 pytest；
+- `.github/workflows/ci.yaml`：push（main/dev）与 PR 时执行 Flutter 静态检查 + 测试 + 覆盖率门槛（50%，排除生成文件）+ 覆盖率归档，以及后端 pytest（配置、CORS、认证接口与 `/sync` 上传/鉴权/权限）；
 - `.github/workflows/release.yaml`、`deploy_pages.yaml`：使用 Flutter `3.50.3` 构建发布版本与 GitHub Pages；
-- 当前 Flutter 3.50 对 `package:flutter/material.dart` 的弃用提示为 info 级别，因此 CI 使用 `--no-fatal-infos`（error/warning 仍会失败），后续将统一迁移到 `material_ui`。
+- 客户端已迁移到 `package:material_ui/material_ui.dart` / `package:cupertino_ui/cupertino_ui.dart`，`flutter analyze` 当前为 0 issue，CI 直接以严格模式作为门禁。
 
 ## 项目结构
 
@@ -93,9 +97,10 @@ lib/
   i18n/                     生成的多语言资源
 backend/
   app/                      FastAPI 路由、模型、配置、同步与认证服务
-  tests/                    后端配置/安全/认证接口测试
+  tests/                    后端配置/安全/认证/同步接口测试
 docs/                       AI 任务系统与 Liquid Glass 设计文档
-test/                       Flutter 单元/仓储/Provider/服务测试
+test/                       Flutter 单元/仓储/Provider/服务/Widget/Golden 测试
+tool/                       CI 辅助脚本（覆盖率门槛检查）
 ```
 
 ## 数据与同步约定
@@ -103,6 +108,13 @@ test/                       Flutter 单元/仓储/Provider/服务测试
 - 任务手动排序保存在 `todos.sort_order`；同一父任务下未完成任务按 `sort_order` 升序、`created_at` 降序；
 - 同步合并服务端记录时保留服务端 `updated_at`，整批合并处于同一事务中；同步完成后会刷新 Todo/Habit/Tag/Statistics Provider 的内存缓存；
 - 账号 token 与 Claude API Key 存储在系统安全存储中；旧版本 SharedPreferences 中的明文值会在首次读取时迁移并清理。
+
+## 统计页约定
+
+- `StatisticsRepository.getDailyStats(days)` 总是返回从今天向前连续的 `days` 个自然日（无记录补零），趋势图按真实日期绑定；
+- 概览、任务完成率与专注排行均在 SQL 层聚合：排行按 `task_id` 分组统计全部历史记录，不再只取最近 100 条；
+- 趋势范围由 `StatisticsProvider.range`（7/30 天）控制，切换只重载趋势相关查询；
+- 统计页 Widget 测试覆盖 390/800/1280 三种宽度、范围切换、排行展开、空状态、打卡交互与中文本地化，并包含三张 screenshot golden 基线。
 
 ## 许可证
 

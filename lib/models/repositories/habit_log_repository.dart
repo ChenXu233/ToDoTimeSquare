@@ -212,9 +212,11 @@ class HabitLogRepository extends DatabaseAccessor<AppDatabase>
   /// 获取某习惯最近 N 天的打卡记录
   Future<List<DateTime>> getRecentCheckInDates(String habitId, int days) async {
     final now = DateTime.now();
-    final startDate = now.subtract(Duration(days: days - 1));
+    // 以自然日边界查询，避免当天稍晚时间写入的记录因“晚于 now”被漏掉。
+    final startDate = DateTime(now.year, now.month, now.day - (days - 1));
+    final endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
 
-    final logs = await getLogsInRange(habitId, startDate, now);
+    final logs = await getLogsInRange(habitId, startDate, endDate);
 
     return logs.map((l) {
       return DateTime(l.date.year, l.date.month, l.date.day);
@@ -225,9 +227,10 @@ class HabitLogRepository extends DatabaseAccessor<AppDatabase>
   Future<double> getCompletionRate(String habitId, int days) async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final startDate = today.subtract(Duration(days: days - 1));
+    final startDate = DateTime(today.year, today.month, today.day - (days - 1));
+    final endDate = DateTime(today.year, today.month, today.day, 23, 59, 59);
 
-    final logs = await getLogsInRange(habitId, startDate, today);
+    final logs = await getLogsInRange(habitId, startDate, endDate);
 
     // 计算实际打卡天数（去重）
     final checkedDates = logs.map((l) {

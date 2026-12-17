@@ -27,33 +27,55 @@ class TaskStatisticsRepository extends DatabaseAccessor<AppDatabase>
 
   /// 获取任务完成率统计
   Future<TaskCompletionStatsDTO> getTaskCompletionStats() async {
-    final allTasks = await getAllTasks();
-    final completedTasks = allTasks.where((t) => t.isCompleted).toList();
-
     final today = DateTime.now();
     final todayStart = DateTime(today.year, today.month, today.day);
-    final createdToday = allTasks
-        .where((t) =>
-            t.createdAt.isAfter(todayStart) ||
-            t.createdAt.isAtSameMomentAs(todayStart))
-        .length;
-    final completedToday = completedTasks
-        .where((t) => t.completedAt != null && t.completedAt!.isAfter(todayStart))
-        .length;
+    final tomorrow = DateTime(today.year, today.month, today.day + 1);
 
-    // 按重要性分组
+    // 计数全部在 SQL 中完成，无需把整张 tasks 表加载进内存。
+    final totalExp = todos.id.count();
+    final completedExp = todos.id.count(filter: todos.isCompleted);
+    final createdTodayExp = todos.id.count(
+      filter:
+          todos.createdAt.isBiggerOrEqualValue(todayStart) &
+          todos.createdAt.isSmallerThanValue(tomorrow),
+    );
+    final completedTodayExp = todos.id.count(
+      filter:
+          todos.completedAt.isBiggerOrEqualValue(todayStart) &
+          todos.completedAt.isSmallerThanValue(tomorrow),
+    );
+    final summaryRow =
+        await (selectOnly(todos)..addColumns([
+              totalExp,
+              completedExp,
+              createdTodayExp,
+              completedTodayExp,
+            ]))
+            .getSingle();
+    final totalTasks = summaryRow.read(totalExp) ?? 0;
+    final completedTasks = summaryRow.read(completedExp) ?? 0;
+
+    // 按重要性分组聚合
+    final importanceCountExp = todos.id.count();
+    final importanceRows =
+        await (selectOnly(todos)
+              ..addColumns([todos.importance, importanceCountExp])
+              ..groupBy([todos.importance]))
+            .get();
     final byImportance = <int, int>{};
-    for (final task in allTasks) {
-      byImportance[task.importance] = (byImportance[task.importance] ?? 0) + 1;
+    for (final row in importanceRows) {
+      final importance = row.read(todos.importance);
+      final count = row.read(importanceCountExp) ?? 0;
+      if (importance != null) byImportance[importance] = count;
     }
 
     return TaskCompletionStatsDTO(
-      totalTasks: allTasks.length,
-      completedTasks: completedTasks.length,
-      createdToday: createdToday,
-      completedToday: completedToday,
+      totalTasks: totalTasks,
+      completedTasks: completedTasks,
+      createdToday: summaryRow.read(createdTodayExp) ?? 0,
+      completedToday: summaryRow.read(completedTodayExp) ?? 0,
       byImportance: byImportance,
-      completionRate: allTasks.isEmpty ? 0 : completedTasks.length / allTasks.length,
+      completionRate: totalTasks == 0 ? 0 : completedTasks / totalTasks,
     );
   }
 
@@ -72,15 +94,25 @@ class TaskStatisticsRepository extends DatabaseAccessor<AppDatabase>
   // ========== 任务完成趋势统计 ==========
 
   /// 获取任务完成率趋势（单次查询优化版）
-  Future<List<TaskCompletionTrendDTO>> getCompletionTrend({int days = 7}) async {
+  Future<List<TaskCompletionTrendDTO>> getCompletionTrend({
+    int days = 7,
+  }) async {
     final today = DateTime.now();
-    final startDate = today.subtract(Duration(days: days - 1));
-    final startOfStart = DateTime(startDate.year, startDate.month, startDate.day);
+    final startOfStart = DateTime(
+      today.year,
+      today.month,
+      today.day - (days - 1),
+    );
 
-    // 单次查询获取日期范围内的所有任务
-    final allTasks = await (select(todos)
-          ..where((t) => t.createdAt.isBiggerThanValue(startOfStart)))
-        .get();
+    // 同时覆盖“范围内创建”和“较早创建、范围内完成”的任务。
+    final allTasks =
+        await (select(todos)..where(
+              (t) =>
+                  t.createdAt.isBiggerOrEqualValue(startOfStart) |
+                  (t.completedAt.isNotNull() &
+                      t.completedAt.isBiggerOrEqualValue(startOfStart)),
+            ))
+            .get();
 
     // 初始化日期映射
     final dailyMap = <DateTime, _DayTaskStatsAccumulator>{};
@@ -121,8 +153,7 @@ class TaskStatisticsRepository extends DatabaseAccessor<AppDatabase>
         created: acc.created,
         completed: acc.completed,
       );
-    }).toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    }).toList()..sort((a, b) => a.date.compareTo(b.date));
   }
 
   // ========== 辅助方法 ==========
@@ -134,15 +165,13 @@ class TaskStatisticsRepository extends DatabaseAccessor<AppDatabase>
 
   /// 获取已完成任务
   Future<List<Todo>> getCompletedTasks() async {
-    final query = select(todos)
-      ..where((t) => t.isCompleted.equals(true));
+    final query = select(todos)..where((t) => t.isCompleted.equals(true));
     return await query.get();
   }
 
   /// 获取未完成任务
   Future<List<Todo>> getPendingTasks() async {
-    final query = select(todos)
-      ..where((t) => t.isCompleted.equals(false));
+    final query = select(todos)..where((t) => t.isCompleted.equals(false));
     return await query.get();
   }
 }

@@ -34,12 +34,13 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        # 当前 Flutter 3.50 会将 flutter/material.dart 标记为弃用（info 级别）；
-        # 错误和 warning 仍会导致失败，待 material_ui 迁移完成后再收紧。
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze
 
       - name: Run tests
         run: flutter test --no-pub --coverage
+
+      - name: Enforce coverage threshold
+        run: dart run tool/check_coverage.dart 50
 
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4

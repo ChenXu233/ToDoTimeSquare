@@ -1,243 +1,258 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../i18n/i18n.dart';
-import '../../widgets/glass/gradient_background.dart';
 import '../../providers/statistics_provider.dart';
+import '../../theme/design_tokens.dart';
+import '../../widgets/glass/gradient_background.dart';
+import 'components/habit_tracking_section.dart';
 import 'components/overview_card.dart';
 import 'components/task_completion_card.dart';
-import 'components/weekly_chart.dart';
 import 'components/task_ranking_list.dart';
-import 'components/habit_tracking_section.dart';
+import 'components/weekly_chart.dart';
 
-class StatisticsScreen extends StatefulWidget {
+/// 统计页：桌面与移动共用 GradientBackground 与同一套响应式栅格。
+class StatisticsScreen extends StatelessWidget {
   const StatisticsScreen({super.key});
 
-  @override
-  State<StatisticsScreen> createState() => _StatisticsScreenState();
-}
-
-class _StatisticsScreenState extends State<StatisticsScreen> {
-  /// 是否为桌面端（Windows/macOS/Linux 或 Web）
-  bool get _isDesktop {
-    if (kIsWeb) return true;
-    return Platform.isWindows || Platform.isMacOS || Platform.isLinux;
-  }
-
-  /// 获取响应式边距
-  EdgeInsets get _responsivePadding {
-    final screenWidth = MediaQuery.of(context).size.width;
-    if (screenWidth >= 1200) {
-      return const EdgeInsets.symmetric(horizontal: 80, vertical: 24);
-    } else if (screenWidth >= 800) {
-      return const EdgeInsets.symmetric(horizontal: 48, vertical: 24);
-    } else {
-      return const EdgeInsets.fromLTRB(24, kToolbarHeight + 24, 24, 24);
-    }
-  }
-
-  /// 获取卡片宽度（桌面端可并排显示）
-  double? _getCardWidth(double screenWidth) {
-    if (screenWidth >= 800) {
-      return (screenWidth - _responsivePadding.horizontal - 24) / 2;
-    }
-    return null;
-  }
+  static const double _maxContentWidth = 1180;
 
   @override
   Widget build(BuildContext context) {
     final i18n = APPi18n.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final screenWidth = MediaQuery.of(context).size.width;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      extendBodyBehindAppBar: _isDesktop ? false : true,
-      appBar: _isDesktop
-          ? AppBar(
-              title: Text(i18n.statistics),
-              backgroundColor: isDark ? Colors.grey[900] : Colors.grey[100],
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              centerTitle: true,
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () {
-                    context.read<StatisticsProvider>().loadAllData();
-                  },
-                ),
-              ],
-            )
-          : AppBar(
-              title: Text(i18n.statistics),
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              centerTitle: true,
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () {
-                    context.read<StatisticsProvider>().loadAllData();
-                  },
-                ),
-              ],
-            ),
-      body: _isDesktop
-          ? _buildDesktopLayout(context, i18n, isDark, screenWidth)
-          : _buildMobileLayout(context, i18n, isDark),
-    );
-  }
-
-  /// 桌面端布局
-  Widget _buildDesktopLayout(
-    BuildContext context,
-    APPi18n i18n,
-    bool isDark,
-    double screenWidth,
-  ) {
-    return Container(
-      color: isDark ? Colors.grey[900] : Colors.grey[100],
-      child: Consumer<StatisticsProvider>(
-        builder: (context, stats, child) {
-          if (stats.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final overviewCardWidth = _getCardWidth(screenWidth);
-
-          return SingleChildScrollView(
-            child: Padding(
-              padding: _responsivePadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 第一行：概览卡片 + 任务完成率卡片
-                  screenWidth >= 800
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                              SizedBox(
-                                width: overviewCardWidth,
-                                child: OverviewCard(isDark: isDark, i18n: i18n),
-                              ),
-                              const SizedBox(width: 24),
-                              SizedBox(
-                                width: overviewCardWidth,
-                                child: TaskCompletionCard(isDark: isDark, i18n: i18n),
-                              ),
-                            ])
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            OverviewCard(isDark: isDark, i18n: i18n),
-                            const SizedBox(height: 16),
-                            TaskCompletionCard(isDark: isDark, i18n: i18n),
-                          ],
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        title: Text(i18n.statistics),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          Consumer<StatisticsProvider>(
+            builder: (context, stats, _) {
+              return IconButton(
+                tooltip: i18n.refresh,
+                onPressed: stats.isLoading ? null : () => stats.loadAllData(),
+                icon: stats.isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh_rounded),
+              );
+            },
+          ),
+        ],
+      ),
+      body: GradientBackground(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final horizontalPadding = width >= 1000
+                ? 32.0
+                : width >= 600
+                ? 24.0
+                : 16.0;
+            return Consumer<StatisticsProvider>(
+              builder: (context, stats, _) {
+                if (stats.isLoading && stats.overview == null) {
+                  return _StatsSkeleton(horizontalPadding: horizontalPadding);
+                }
+                return RefreshIndicator(
+                  onRefresh: stats.loadAllData,
+                  color: scheme.primary,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPadding,
+                      MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
+                      horizontalPadding,
+                      32,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: _maxContentWidth,
                         ),
-                  const SizedBox(height: 24),
+                        child: LayoutBuilder(
+                          builder: (context, contentConstraints) {
+                            final contentWidth = contentConstraints.maxWidth;
+                            final isWide = contentWidth >= 900;
+                            final gap = contentWidth >= 700 ? 20.0 : 16.0;
+                            final taskSection = isWide
+                                ? Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SizedBox(
+                                        width: 360,
+                                        child: TaskCompletionCard(
+                                          isDark: isDark,
+                                          i18n: i18n,
+                                        ),
+                                      ),
+                                      SizedBox(width: gap),
+                                      Expanded(
+                                        child: TaskRankingList(
+                                          isDark: isDark,
+                                          i18n: i18n,
+                                          isDesktop: true,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      TaskCompletionCard(
+                                        isDark: isDark,
+                                        i18n: i18n,
+                                      ),
+                                      SizedBox(height: gap),
+                                      TaskRankingList(
+                                        isDark: isDark,
+                                        i18n: i18n,
+                                      ),
+                                    ],
+                                  );
 
-                  // 第二行：周趋势图表（全宽）
-                  WeeklyChart(isDark: isDark, i18n: i18n),
-
-                  const SizedBox(height: 32),
-
-                  // 第三行：任务专注排行
-                  TaskRankingList(
-                    isDark: isDark,
-                    i18n: i18n,
-                    isDesktop: true,
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (stats.error != null) ...[
+                                  _ErrorBanner(
+                                    message: i18n.errorUnknown,
+                                    retryLabel: i18n.retry,
+                                    onRetry: stats.loadAllData,
+                                  ),
+                                  SizedBox(height: gap),
+                                ],
+                                OverviewCard(isDark: isDark, i18n: i18n),
+                                SizedBox(height: gap),
+                                WeeklyChart(isDark: isDark, i18n: i18n),
+                                SizedBox(height: gap),
+                                taskSection,
+                                SizedBox(height: gap),
+                                HabitTrackingSection(
+                                  isDark: isDark,
+                                  i18n: i18n,
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ),
                   ),
-
-                  const SizedBox(height: 32),
-
-                  // 第四行：习惯追踪区块
-                  HabitTrackingSection(isDark: isDark, i18n: i18n),
-
-                  const SizedBox(height: 32),
-                ],
-              ),
-            ),
-          );
-        },
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
+}
 
-  /// 移动端布局
-  Widget _buildMobileLayout(
-    BuildContext context,
-    APPi18n i18n,
-    bool isDark,
-  ) {
-    return GradientBackground(
-      child: Consumer<StatisticsProvider>(
-        builder: (context, stats, child) {
-          if (stats.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({
+    required this.message,
+    required this.retryLabel,
+    required this.onRetry,
+  });
 
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    24,
-                    kToolbarHeight + 24,
-                    24,
-                    24,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 顶部概览卡片
-                      OverviewCard(isDark: isDark, i18n: i18n),
-                      const SizedBox(height: 16),
+  final String message;
+  final String retryLabel;
+  final VoidCallback onRetry;
 
-                      // 任务完成率卡片
-                      TaskCompletionCard(isDark: isDark, i18n: i18n),
-                      const SizedBox(height: 24),
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer.withAlpha(180),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.error_outline_rounded, color: scheme.onErrorContainer),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: scheme.onErrorContainer),
+            ),
+          ),
+          TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(
+              foregroundColor: scheme.onErrorContainer,
+            ),
+            child: Text(retryLabel),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-                      // 周趋势图表
-                      WeeklyChart(isDark: isDark, i18n: i18n),
+class _StatsSkeleton extends StatelessWidget {
+  const _StatsSkeleton({required this.horizontalPadding});
 
-                      const SizedBox(height: 24),
+  final double horizontalPadding;
 
-                      // 任务专注排行标题
-                      Text(
-                        i18n.taskFocusRanking,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                  ),
-                ),
-              ),
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseColor = scheme.onSurface.withAlpha(isDark ? 22 : 12);
 
-              // 任务专注排行列表
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                sliver: TaskRankingList(
-                  isDark: isDark,
-                  i18n: i18n,
-                  isDesktop: false,
-                ),
-              ),
+    Widget block(double height) => Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: baseColor,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusXLarge),
+        border: Border.all(
+          color: scheme.outlineVariant.withAlpha(isDark ? 55 : 70),
+        ),
+      ),
+    );
 
-              // 习惯追踪区块
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-                  child: HabitTrackingSection(isDark: isDark, i18n: i18n),
-                ),
-              ),
-            ],
-          );
-        },
+    return SingleChildScrollView(
+      key: const Key('stats-skeleton'),
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
+        horizontalPadding,
+        32,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1180),
+          child: ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                block(188),
+                const SizedBox(height: 20),
+                block(330),
+                const SizedBox(height: 20),
+                block(220),
+                const SizedBox(height: 20),
+                block(190),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/notification_service.dart';
@@ -10,8 +9,6 @@ import '../models/repositories/focus_record_repository.dart';
 enum PomodoroStatus { focus, shortBreak }
 
 enum PomodoroReminderMode { none, notification, alarm, all }
-
-
 
 class PomodoroProvider extends ChangeNotifier {
   int _focusDuration = 25 * 60;
@@ -25,8 +22,6 @@ class PomodoroProvider extends ChangeNotifier {
   bool _isRinging = false;
   DateTime? _targetTime;
   final AudioPlayer _audioPlayer = AudioPlayer();
-  
-
 
   PomodoroReminderMode _reminderMode = PomodoroReminderMode.none;
   bool _autoPlayBackgroundMusic = false;
@@ -45,8 +40,6 @@ class PomodoroProvider extends ChangeNotifier {
   String? get currentTaskId => _currentTaskId;
   String? get currentTaskTitle => _currentTaskTitle;
 
-
-
   String? _currentTaskId;
   String? _currentTaskTitle;
   final Future<void> Function() _pauseBackgroundMusic;
@@ -57,9 +50,9 @@ class PomodoroProvider extends ChangeNotifier {
     Future<void> Function()? pauseBackgroundMusic,
     Future<void> Function()? resumeBackgroundMusic,
     Future<void> Function(FocusRecordModel)? onFocusRecord,
-  })  : _pauseBackgroundMusic = pauseBackgroundMusic ?? _noop,
-        _resumeBackgroundMusic = resumeBackgroundMusic ?? _noop,
-        _recordFocus = onFocusRecord ?? _noopRecord {
+  }) : _pauseBackgroundMusic = pauseBackgroundMusic ?? _noop,
+       _resumeBackgroundMusic = resumeBackgroundMusic ?? _noop,
+       _recordFocus = onFocusRecord ?? _noopRecord {
     _loadSettings();
   }
 
@@ -86,8 +79,6 @@ class PomodoroProvider extends ChangeNotifier {
     _autoPlayBackgroundMusic =
         prefs.getBool('pomodoro_autoPlayBackgroundMusic') ?? false;
 
-
-
     await _restoreState(prefs);
   }
 
@@ -106,8 +97,6 @@ class PomodoroProvider extends ChangeNotifier {
     await prefs.setBool('pomodoro_autoPlayBackgroundMusic', enabled);
     notifyListeners();
   }
-
-
 
   Future<void> _restoreState(SharedPreferences prefs) async {
     _isRunning = prefs.getBool('pomodoro_isRunning') ?? false;
@@ -317,7 +306,7 @@ class PomodoroProvider extends ChangeNotifier {
       _isRinging = false;
       _audioPlayer.stop();
     }
-    
+
     _status = PomodoroStatus.focus;
     _remainingSeconds = _focusDuration;
     _cancelNotification();

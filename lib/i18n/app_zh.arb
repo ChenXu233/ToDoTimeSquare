@@ -233,6 +233,66 @@
       }
     }
   },
+  "focusTrend": "专注趋势",
+  "@focusTrend": {
+    "description": "专注趋势图表标题"
+  },
+  "last7Days": "近 7 天",
+  "@last7Days": {
+    "description": "趋势范围：近 7 天"
+  },
+  "last30Days": "近 30 天",
+  "@last30Days": {
+    "description": "趋势范围：近 30 天"
+  },
+  "rangeTotal": "合计",
+  "@rangeTotal": {
+    "description": "所选范围内专注时长合计"
+  },
+  "dailyAverage": "日均",
+  "@dailyAverage": {
+    "description": "所选范围内日均专注时长"
+  },
+  "bestDay": "最佳单日",
+  "@bestDay": {
+    "description": "所选范围内最佳单日专注时长"
+  },
+  "importanceBreakdown": "重要性分布",
+  "@importanceBreakdown": {
+    "description": "任务重要性分布标题"
+  },
+  "todayCreated": "今日新建",
+  "@todayCreated": {
+    "description": "今日创建的任务数"
+  },
+  "todayCompleted": "今日完成",
+  "@todayCompleted": {
+    "description": "今日完成的任务数"
+  },
+  "totalSessions": "累计次数",
+  "@totalSessions": {
+    "description": "累计专注次数标签"
+  },
+  "averageEfficiency": "平均效率",
+  "@averageEfficiency": {
+    "description": "平均效率评分标签"
+  },
+  "showMore": "查看全部",
+  "@showMore": {
+    "description": "展开列表按钮"
+  },
+  "showLess": "收起",
+  "@showLess": {
+    "description": "收起列表按钮"
+  },
+  "startFocusNow": "开始专注",
+  "@startFocusNow": {
+    "description": "无专注数据时的行动按钮"
+  },
+  "refresh": "刷新",
+  "@refresh": {
+    "description": "刷新按钮提示"
+  },
 
   "habitTracking": "习惯追踪",
   "@habitTracking": {

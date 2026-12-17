@@ -1,9 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/database/database_initializer.dart';
 import '../models/repositories/statistics_repository.dart';
 import '../models/repositories/task_statistics_repository.dart';
 import '../models/repositories/focus_record_repository.dart';
 import '../models/dtos/statistics_dto.dart';
+
+/// 专注趋势的时间范围
+enum StatisticsRange {
+  week(7),
+  month(30);
+
+  const StatisticsRange(this.days);
+  final int days;
+}
 
 /// 统计页面 Provider
 /// 只负责专注记录与任务统计；习惯数据统一由 HabitProvider 提供，避免双份缓存/重复 CRUD。
@@ -14,6 +23,7 @@ class StatisticsProvider extends ChangeNotifier {
   TaskCompletionStatsDTO? _taskStats;
   List<TaskFocusStatsDTO> _taskFocusList = [];
   List<TaskCompletionTrendDTO> _completionTrend = [];
+  StatisticsRange _range = StatisticsRange.week;
 
   bool _isLoading = true;
   String? _error;
@@ -26,6 +36,8 @@ class StatisticsProvider extends ChangeNotifier {
   TaskCompletionStatsDTO? get taskStats => _taskStats;
   List<TaskFocusStatsDTO> get taskFocusList => _taskFocusList;
   List<TaskCompletionTrendDTO> get completionTrend => _completionTrend;
+  StatisticsRange get range => _range;
+  int get rangeDays => _range.days;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -39,16 +51,22 @@ class StatisticsProvider extends ChangeNotifier {
   late final FocusRecordRepository _focusRecordRepository;
   late final Future<void> _initialization;
 
-  StatisticsProvider() {
-    _statsRepository = StatisticsRepository(
-      DatabaseInitializer().database,
-    );
-    _taskStatsRepository = TaskStatisticsRepository(
-      DatabaseInitializer().database,
-    );
-    _focusRecordRepository = FocusRecordRepository(
-      DatabaseInitializer().database,
-    );
+  /// 可注入仓库方便测试；不传的仓库使用全局数据库。
+  StatisticsProvider({
+    StatisticsRepository? statisticsRepository,
+    TaskStatisticsRepository? taskStatisticsRepository,
+    FocusRecordRepository? focusRecordRepository,
+  }) {
+    final needsDatabase =
+        statisticsRepository == null ||
+        taskStatisticsRepository == null ||
+        focusRecordRepository == null;
+    final db = needsDatabase ? DatabaseInitializer().database : null;
+    _statsRepository = statisticsRepository ?? StatisticsRepository(db!);
+    _taskStatsRepository =
+        taskStatisticsRepository ?? TaskStatisticsRepository(db!);
+    _focusRecordRepository =
+        focusRecordRepository ?? FocusRecordRepository(db!);
     _initialization = loadAllData();
   }
 
@@ -74,12 +92,33 @@ class StatisticsProvider extends ChangeNotifier {
     try {
       await Future.wait([
         loadOverview(notify: false),
-        loadDailyStats(notify: false),
-        loadWeeklyTrend(notify: false),
+        loadDailyStats(days: rangeDays, notify: false),
+        loadWeeklyTrend(days: rangeDays, notify: false),
         loadTaskStats(notify: false),
         loadTaskFocusList(notify: false),
-        loadCompletionTrend(notify: false),
+        loadCompletionTrend(days: rangeDays, notify: false),
         loadRecords(notify: false),
+      ]);
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      _notifySafely();
+    }
+  }
+
+  /// 切换专注趋势范围（7 天 / 30 天），只重载趋势相关数据。
+  Future<void> setRange(StatisticsRange range) async {
+    if (_range == range || _isLoading) return;
+    _range = range;
+    _isLoading = true;
+    _error = null;
+    _notifySafely();
+    try {
+      await Future.wait([
+        loadDailyStats(days: rangeDays, notify: false),
+        loadWeeklyTrend(days: rangeDays, notify: false),
+        loadCompletionTrend(days: rangeDays, notify: false),
       ]);
     } catch (e) {
       _error = e.toString();
@@ -98,14 +137,16 @@ class StatisticsProvider extends ChangeNotifier {
   }
 
   /// 加载每日统计
-  Future<void> loadDailyStats({int days = 30, bool notify = true}) async {
-    _dailyStats = await _statsRepository.getDailyStats(days: days);
+  Future<void> loadDailyStats({int? days, bool notify = true}) async {
+    _dailyStats = await _statsRepository.getDailyStats(days: days ?? rangeDays);
     if (notify) _notifySafely();
   }
 
-  /// 加载周趋势
-  Future<void> loadWeeklyTrend({bool notify = true}) async {
-    _weeklyTrend = await _statsRepository.getWeeklyTrend();
+  /// 加载趋势统计
+  Future<void> loadWeeklyTrend({int? days, bool notify = true}) async {
+    _weeklyTrend = await _statsRepository.getWeeklyTrend(
+      days: days ?? rangeDays,
+    );
     if (notify) _notifySafely();
   }
 
@@ -115,15 +156,17 @@ class StatisticsProvider extends ChangeNotifier {
     if (notify) _notifySafely();
   }
 
-  /// 加载任务专注列表
+  /// 加载任务专注排行
   Future<void> loadTaskFocusList({int limit = 20, bool notify = true}) async {
     _taskFocusList = await _statsRepository.getTaskFocusStats(limit: limit);
     if (notify) _notifySafely();
   }
 
   /// 加载完成趋势
-  Future<void> loadCompletionTrend({int days = 7, bool notify = true}) async {
-    _completionTrend = await _taskStatsRepository.getCompletionTrend(days: days);
+  Future<void> loadCompletionTrend({int? days, bool notify = true}) async {
+    _completionTrend = await _taskStatsRepository.getCompletionTrend(
+      days: days ?? rangeDays,
+    );
     if (notify) _notifySafely();
   }
 
@@ -157,6 +200,12 @@ class StatisticsProvider extends ChangeNotifier {
   /// 获取今日专注次数
   int get todaySessions => _overview?.todaySessions ?? 0;
 
+  /// 获取累计专注次数
+  int get totalSessions => _overview?.totalSessions ?? 0;
+
+  /// 获取平均效率（无评分时为 null）
+  double? get avgEfficiency => _overview?.avgEfficiency;
+
   /// 获取任务完成率
   double get taskCompletionRate => _taskStats?.completionRate ?? 0.0;
 
@@ -167,7 +216,7 @@ class StatisticsProvider extends ChangeNotifier {
   /// 获取最高重要性任务数
   int get highImportanceTaskCount => _taskStats?.byImportance[3] ?? 0;
 
-  /// 获取过去7天的数据用于图表（兼容旧接口）
+  /// 获取最近范围的数据用于图表（兼容旧接口）
   List<DailyStatisticsDTO> get last7DaysData {
     if (_dailyStats.length >= 7) {
       return _dailyStats.sublist(0, 7);

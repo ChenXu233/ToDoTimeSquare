@@ -1,14 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../i18n/i18n.dart';
-import '../../../widgets/glass/glass_container.dart';
-import '../../../providers/statistics_provider.dart';
 import '../../../models/dtos/statistics_dto.dart';
-import '../../../theme/app_colors.dart';
-import 'empty_state.dart';
+import '../../../providers/statistics_provider.dart';
+import 'stats_glass_panel.dart';
 
-/// 任务排行列表组件
-class TaskRankingList extends StatelessWidget {
+/// 任务专注排行：紧凑横向条形列表，默认显示前 5 名，可展开全部。
+class TaskRankingList extends StatefulWidget {
   final bool isDark;
   final APPi18n i18n;
   final bool isDesktop;
@@ -17,257 +15,235 @@ class TaskRankingList extends StatelessWidget {
     super.key,
     required this.isDark,
     required this.i18n,
-    required this.isDesktop,
+    this.isDesktop = false,
   });
+
+  @override
+  State<TaskRankingList> createState() => _TaskRankingListState();
+}
+
+class _TaskRankingListState extends State<TaskRankingList> {
+  static const int _collapsedCount = 5;
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final stats = context.watch<StatisticsProvider>();
-    final screenWidth = MediaQuery.of(context).size.width;
+    final items = stats.taskFocusList;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final visibleItems = _expanded
+        ? items
+        : items.take(_collapsedCount).toList();
+    final maxMinutes = items.isEmpty
+        ? 0
+        : items.fold<int>(
+            0,
+            (max, item) => item.totalMinutes > max ? item.totalMinutes : max,
+          );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              i18n.taskFocusRanking,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
+    return StatsGlassPanel(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withAlpha(28),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.leaderboard_rounded,
+                  size: 19,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  widget.i18n.taskFocusRanking,
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-            ),
-            if (stats.taskFocusList.isNotEmpty)
-              Text(
-                i18n.topRanking(stats.taskFocusList.length),
-                style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+              if (items.isNotEmpty)
+                Text(
+                  widget.i18n.topRanking(items.length),
+                  style: textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (items.isEmpty)
+            _buildEmpty(context)
+          else ...[
+            for (var i = 0; i < visibleItems.length; i++) ...[
+              if (i > 0)
+                Divider(height: 1, color: scheme.outlineVariant.withAlpha(70)),
+              _RankingRow(
+                index: i,
+                item: visibleItems[i],
+                maxMinutes: maxMinutes,
+                i18n: widget.i18n,
+              ),
+            ],
+            if (items.length > _collapsedCount)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  icon: Icon(
+                    _expanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _expanded ? widget.i18n.showLess : widget.i18n.showMore,
+                  ),
+                ),
               ),
           ],
-        ),
-        const SizedBox(height: 16),
-        if (isDesktop)
-          _buildDesktopGrid(context, stats, screenWidth)
-        else
-          _buildMobileList(context, stats),
-      ],
-    );
-  }
-
-  Widget _buildDesktopGrid(
-    BuildContext context,
-    StatisticsProvider stats,
-    double screenWidth,
-  ) {
-    final crossAxisCount = screenWidth >= 1200 ? 3 : (screenWidth >= 800 ? 2 : 1);
-
-    if (stats.taskFocusList.isEmpty) {
-      return EmptyState(
-        icon: Icons.bar_chart_outlined,
-        message: i18n.noFocusDataYet,
-      );
-    }
-
-    return Wrap(
-      spacing: 16,
-      runSpacing: 16,
-      children: stats.taskFocusList.map((taskFocus) {
-        return SizedBox(
-          width: (screenWidth - 48 - 32) / crossAxisCount -
-              ((crossAxisCount - 1) * 16) / crossAxisCount,
-          child: _buildTaskCard(
-            context,
-            taskFocus,
-            stats.taskFocusList.indexOf(taskFocus),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildMobileList(BuildContext context, StatisticsProvider stats) {
-    if (stats.taskFocusList.isEmpty) {
-      return EmptyState(
-        icon: Icons.bar_chart_outlined,
-        message: i18n.noFocusDataYet,
-      );
-    }
-
-    return Column(
-      children: stats.taskFocusList.map((taskFocus) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12.0),
-          child: _buildTaskCardMobile(
-            context,
-            taskFocus,
-            stats.taskFocusList.indexOf(taskFocus),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildTaskCard(
-    BuildContext context,
-    TaskFocusStatsDTO taskFocus,
-    int index,
-  ) {
-    return GlassContainer(
-      opacity: isDark ? 0.08 : 0.15,
-      blur: 10,
-      borderRadius: BorderRadius.circular(16),
-      padding: const EdgeInsets.all(20),
-      child: Row(
-        children: [
-          // 排名徽章
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: _getRankColor(index).withAlpha(30),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                "#${index + 1}",
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: _getRankColor(index),
-                    ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          // 任务信息
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  taskFocus.taskTitle,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  i18n.focusSessions(taskFocus.sessions),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.color
-                            ?.withAlpha(128),
-                      ),
-                ),
-              ],
-            ),
-          ),
-          // 专注时长
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                "${taskFocus.totalMinutes}",
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).primaryColor,
-                    ),
-              ),
-              Text(
-                i18n.minutes,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 12,
-                    ),
-              ),
-            ],
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildTaskCardMobile(
-    BuildContext context,
-    TaskFocusStatsDTO taskFocus,
-    int index,
-  ) {
-    return GlassContainer(
-      opacity: isDark ? 0.08 : 0.15,
-      borderRadius: BorderRadius.circular(16),
-      padding: const EdgeInsets.all(16),
-      child: Row(
+  Widget _buildEmpty(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 22),
+      child: Column(
         children: [
-          // 排名徽章
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: _getRankColor(index).withAlpha(30),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                "#${index + 1}",
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: _getRankColor(index),
-                    ),
-              ),
-            ),
+          Icon(
+            Icons.bar_chart_rounded,
+            size: 40,
+            color: scheme.onSurfaceVariant.withAlpha(120),
           ),
-          const SizedBox(width: 16),
-          // 任务信息
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  taskFocus.taskTitle,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  i18n.focusSessions(taskFocus.sessions),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          // 专注时长
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                "${taskFocus.totalMinutes}",
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).primaryColor,
-                    ),
-              ),
-              Text(
-                i18n.minutes,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 10,
-                    ),
-              ),
-            ],
+          const SizedBox(height: 10),
+          Text(
+            widget.i18n.noFocusDataYet,
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
     );
   }
+}
 
-  Color _getRankColor(int index) {
-    if (index == 0) return AppColors.gold;
-    if (index == 1) return AppColors.silver;
-    if (index == 2) return AppColors.bronze;
-    return Colors.grey;
+class _RankingRow extends StatelessWidget {
+  const _RankingRow({
+    required this.index,
+    required this.item,
+    required this.maxMinutes,
+    required this.i18n,
+  });
+
+  final int index;
+  final TaskFocusStatsDTO item;
+  final int maxMinutes;
+  final APPi18n i18n;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final isTop = index == 0;
+    final fraction = maxMinutes <= 0
+        ? 0.0
+        : (item.totalMinutes / maxMinutes).clamp(0.0, 1.0).toDouble();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 30,
+            child: Text(
+              '${index + 1}'.padLeft(2, '0'),
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: isTop
+                    ? scheme.primary
+                    : scheme.onSurfaceVariant.withAlpha(160),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.taskTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '${item.totalMinutes}',
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: isTop ? scheme.primary : scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      i18n.minutes,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: fraction,
+                          minHeight: 6,
+                          backgroundColor: scheme.primary.withAlpha(22),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            scheme.primary.withAlpha(isTop ? 255 : 150),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      i18n.focusSessions(item.sessions),
+                      style: textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -87,22 +87,19 @@ void main() {
     });
 
     // 注意: getCompletionRate 内部调用 getLogsInRange，后者使用 date < endDate
-    // 这导致如果传入 endDate = today 00:00，今天的记录（即使在中午）会被排除
-    // 为确保测试准确，我们插入昨天及之前的记录
     test('7天周期，7天全打卡返回1.0', () async {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day, 12);
       final habitId = 'habit-full';
 
-      // 插入过去7天的记录（不包括今天），避免 getLogsInRange 的边界问题
-      for (int i = 1; i <= 7; i++) {
+      // 包含今天在内的最近 7 天全部打卡
+      for (int i = 0; i < 7; i++) {
         final date = today.subtract(Duration(days: i));
         await directInsert(habitId, date);
       }
 
-      // 使用8天周期，这样过去7天会全部被计算
-      final rate = await repository.getCompletionRate(habitId, 8);
-      expect(rate, 0.875);
+      final rate = await repository.getCompletionRate(habitId, 7);
+      expect(rate, 1.0);
     });
 
     test('7天周期，3天打卡返回约0.43', () async {
@@ -110,7 +107,6 @@ void main() {
       final today = DateTime(now.year, now.month, now.day, 12);
       final habitId = 'habit-partial';
 
-      // 只插入3天记录（避免边界问题）
       await directInsert(habitId, today.subtract(const Duration(days: 1)));
       await directInsert(habitId, today.subtract(const Duration(days: 2)));
       await directInsert(habitId, today.subtract(const Duration(days: 4)));

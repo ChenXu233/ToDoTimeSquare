@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../models/models.dart';
 import '../../../i18n/i18n.dart';
 import '../../../widgets/glass/glass_container.dart';
@@ -78,7 +78,7 @@ class _TaskTrayState extends State<TaskTray>
                         opacity: animation,
                         child: SizeTransition(
                           sizeFactor: animation,
-                          axisAlignment: -1.0,
+                          alignment: Alignment.topLeft,
                           child: child,
                         ),
                       );

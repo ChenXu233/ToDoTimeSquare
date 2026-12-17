@@ -364,6 +364,51 @@ class APPi18nEn extends APPi18n {
   }
 
   @override
+  String get focusTrend => 'Focus Trend';
+
+  @override
+  String get last7Days => '7 days';
+
+  @override
+  String get last30Days => '30 days';
+
+  @override
+  String get rangeTotal => 'Total';
+
+  @override
+  String get dailyAverage => 'Daily avg';
+
+  @override
+  String get bestDay => 'Best day';
+
+  @override
+  String get importanceBreakdown => 'Importance breakdown';
+
+  @override
+  String get todayCreated => 'Created today';
+
+  @override
+  String get todayCompleted => 'Completed today';
+
+  @override
+  String get totalSessions => 'Total sessions';
+
+  @override
+  String get averageEfficiency => 'Avg efficiency';
+
+  @override
+  String get showMore => 'Show all';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get startFocusNow => 'Start focusing';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
   String get habitTracking => 'Habit Tracking';
 
   @override

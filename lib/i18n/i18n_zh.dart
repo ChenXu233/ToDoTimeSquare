@@ -362,6 +362,51 @@ class APPi18nZh extends APPi18n {
   }
 
   @override
+  String get focusTrend => '专注趋势';
+
+  @override
+  String get last7Days => '近 7 天';
+
+  @override
+  String get last30Days => '近 30 天';
+
+  @override
+  String get rangeTotal => '合计';
+
+  @override
+  String get dailyAverage => '日均';
+
+  @override
+  String get bestDay => '最佳单日';
+
+  @override
+  String get importanceBreakdown => '重要性分布';
+
+  @override
+  String get todayCreated => '今日新建';
+
+  @override
+  String get todayCompleted => '今日完成';
+
+  @override
+  String get totalSessions => '累计次数';
+
+  @override
+  String get averageEfficiency => '平均效率';
+
+  @override
+  String get showMore => '查看全部';
+
+  @override
+  String get showLess => '收起';
+
+  @override
+  String get startFocusNow => '开始专注';
+
+  @override
+  String get refresh => '刷新';
+
+  @override
   String get habitTracking => '习惯追踪';
 
   @override
