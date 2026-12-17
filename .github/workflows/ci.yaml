@@ -30,6 +30,14 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
+      - name: Cache pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -65,6 +73,16 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Cache PDM and pip downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pdm
+            ~/.cache/pip
+          key: ${{ runner.os }}-pdm-${{ hashFiles('backend/pdm.lock', 'backend/pyproject.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-pdm-
 
       - name: Install PDM
         run: python -m pip install --upgrade pip pdm
