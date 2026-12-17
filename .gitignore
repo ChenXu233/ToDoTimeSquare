@@ -61,4 +61,5 @@ backend/.env
 
 # Generated Android build output
 android/build/
+android/.kotlin/
 
