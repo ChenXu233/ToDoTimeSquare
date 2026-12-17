@@ -1,15 +1,14 @@
 // Sync service for incremental data synchronization
 import 'dart:convert';
-import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/sync_record.dart';
+import '../models/dtos/sync_dto.dart';
 import '../models/database/app_database.dart';
+import '../models/dtos/sync_settings.dart';
 import 'auth_service.dart';
-import '../providers/sync_settings_provider.dart';
 
 /// 同步异常
 class SyncException implements Exception {
@@ -84,8 +83,10 @@ class SyncService with ChangeNotifier {
   static const String _resolveEndpoint = '/sync/resolve';
 
   final AuthService authService;
-  final SyncSettingsProvider syncSettings;
+  final SyncSettings syncSettings;
   final Duration timeout;
+  final http.Client _client;
+  final bool _ownsClient;
 
   String get baseUrl => syncSettings.baseUrl;
 
@@ -105,7 +106,17 @@ class SyncService with ChangeNotifier {
     required this.authService,
     required this.syncSettings,
     this.timeout = const Duration(seconds: 30),
-  });
+    http.Client? client,
+  })  : _client = client ?? http.Client(),
+        _ownsClient = client == null;
+
+  @override
+  void dispose() {
+    if (_ownsClient) {
+      _client.close();
+    }
+    super.dispose();
+  }
 
   /// 执行增量同步
   Future<SyncResponse> sync(String accessToken) async {
@@ -174,7 +185,7 @@ class SyncService with ChangeNotifier {
     bool keepLocal,
     String accessToken,
   ) async {
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('$baseUrl$_resolveEndpoint'),
       headers: {
         'Content-Type': 'application/json',
@@ -241,6 +252,7 @@ class SyncService with ChangeNotifier {
             'planned_start_time': todo.plannedStartTime?.millisecondsSinceEpoch,
             'is_completed': todo.isCompleted ? 1 : 0,
             'parent_id': todo.parentId,
+            'sort_order': todo.sortOrder,
             'created_at': todo.createdAt.millisecondsSinceEpoch,
             'updated_at': todo.updatedAt.millisecondsSinceEpoch,
             'completed_at': todo.completedAt?.millisecondsSinceEpoch,
@@ -419,7 +431,7 @@ class SyncService with ChangeNotifier {
 
   /// 获取用户ID
   Future<String> _getUserId(String accessToken) async {
-    final response = await http.get(
+    final response = await _client.get(
       Uri.parse('$baseUrl/users/me'),
       headers: {
         'Authorization': 'Bearer $accessToken',
@@ -446,7 +458,7 @@ class SyncService with ChangeNotifier {
 
   /// 发送同步请求
   Future<SyncResponse> _sendSyncRequest(SyncRequest request, String accessToken) async {
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('$baseUrl$_syncEndpoint'),
       headers: {
         'Content-Type': 'application/json',
@@ -474,30 +486,33 @@ class SyncService with ChangeNotifier {
   Future<void> _mergeServerRecords(List<SyncRecord> records) async {
     final db = await AppDatabase.getInstance();
 
-    for (final record in records) {
-      _processedRecords++;
+    // 以事务保证整批下载要么全部合并成功，要么回滚，避免半同步状态。
+    await db.transaction(() async {
+      for (final record in records) {
+        _processedRecords++;
 
-      switch (record.entityType) {
-        case 'todo':
-          await _mergeTodo(db, record);
-          break;
-        case 'focus_record':
-          await _mergeFocusRecord(db, record);
-          break;
-        case 'habit':
-          await _mergeHabit(db, record);
-          break;
-        case 'habit_log':
-          await _mergeHabitLog(db, record);
-          break;
-        case 'tag':
-          await _mergeTag(db, record);
-          break;
-        case 'tag_relation':
-          await _mergeTagRelation(db, record);
-          break;
+        switch (record.entityType) {
+          case 'todo':
+            await _mergeTodo(db, record);
+            break;
+          case 'focus_record':
+            await _mergeFocusRecord(db, record);
+            break;
+          case 'habit':
+            await _mergeHabit(db, record);
+            break;
+          case 'habit_log':
+            await _mergeHabitLog(db, record);
+            break;
+          case 'tag':
+            await _mergeTag(db, record);
+            break;
+          case 'tag_relation':
+            await _mergeTagRelation(db, record);
+            break;
+        }
       }
-    }
+    });
   }
 
   Future<void> _mergeTodo(AppDatabase db, SyncRecord record) async {
@@ -522,6 +537,13 @@ class SyncService with ChangeNotifier {
       final plannedStartTime = data['planned_start_time'] != null
           ? DateTime.fromMillisecondsSinceEpoch(data['planned_start_time'])
           : null;
+      // 合并服务器记录时必须保留服务端时间戳，不能写成本地 now，
+      // 否则本地 updated_at 可能大于上次同步时间戳，导致下次同步把自己的数据再上传一遍（回声）。
+      final serverUpdatedAtMs = (data['updated_at'] as num?)?.toInt();
+      final serverUpdatedAt = serverUpdatedAtMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(serverUpdatedAtMs)
+          : (data['created_at'] != null ? createdAt : now);
+      final sortOrder = (data['sort_order'] as num?)?.toInt() ?? 0;
 
       if (existing.isNotEmpty) {
         await (db.update(db.todos)
@@ -535,8 +557,9 @@ class SyncService with ChangeNotifier {
               plannedStartTime: drift.Value(plannedStartTime),
               isCompleted: drift.Value((data['is_completed'] ?? 0) == 1),
               parentId: drift.Value(data['parent_id']),
+              sortOrder: drift.Value(sortOrder),
               createdAt: drift.Value(createdAt),
-              updatedAt: drift.Value(now),
+              updatedAt: drift.Value(serverUpdatedAt),
               completedAt: drift.Value(completedAt),
             ));
       } else {
@@ -549,8 +572,9 @@ class SyncService with ChangeNotifier {
           plannedStartTime: drift.Value(plannedStartTime),
           isCompleted: drift.Value((data['is_completed'] ?? 0) == 1),
           parentId: drift.Value(data['parent_id']),
+          sortOrder: drift.Value(sortOrder),
           createdAt: drift.Value(createdAt),
-          updatedAt: drift.Value(now),
+          updatedAt: drift.Value(serverUpdatedAt),
           completedAt: drift.Value(completedAt),
         ));
       }

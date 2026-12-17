@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'i18n_en.dart';
@@ -77,8 +77,7 @@ abstract class APPi18n {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class APPi18n {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -114,6 +111,12 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'Add Task'**
   String get addTask;
+
+  /// Button text to add a new todo
+  ///
+  /// In en, this message translates to:
+  /// **'Add Todo'**
+  String get addTodo;
 
   /// The label for the task name input field
   ///
@@ -384,6 +387,24 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'High'**
   String get high;
+
+  /// Daily frequency label
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get daily;
+
+  /// Weekly frequency label
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get weekly;
+
+  /// Text shown when task has no metadata
+  ///
+  /// In en, this message translates to:
+  /// **'No metadata'**
+  String get noMeta;
 
   /// The validation message for empty title
   ///
@@ -757,6 +778,96 @@ abstract class APPi18n {
   /// **'Top {count}'**
   String topRanking(int count);
 
+  /// Title for the focus trend chart
+  ///
+  /// In en, this message translates to:
+  /// **'Focus Trend'**
+  String get focusTrend;
+
+  /// Range selector label for last 7 days
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get last7Days;
+
+  /// Range selector label for last 30 days
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get last30Days;
+
+  /// Total focus minutes inside the selected trend range
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get rangeTotal;
+
+  /// Average focus minutes per day inside the selected range
+  ///
+  /// In en, this message translates to:
+  /// **'Daily avg'**
+  String get dailyAverage;
+
+  /// Best single day focus minutes inside the selected range
+  ///
+  /// In en, this message translates to:
+  /// **'Best day'**
+  String get bestDay;
+
+  /// Title for task importance distribution
+  ///
+  /// In en, this message translates to:
+  /// **'Importance breakdown'**
+  String get importanceBreakdown;
+
+  /// Number of tasks created today
+  ///
+  /// In en, this message translates to:
+  /// **'Created today'**
+  String get todayCreated;
+
+  /// Number of tasks completed today
+  ///
+  /// In en, this message translates to:
+  /// **'Completed today'**
+  String get todayCompleted;
+
+  /// Label for total accumulated focus sessions
+  ///
+  /// In en, this message translates to:
+  /// **'Total sessions'**
+  String get totalSessions;
+
+  /// Label for average efficiency score
+  ///
+  /// In en, this message translates to:
+  /// **'Avg efficiency'**
+  String get averageEfficiency;
+
+  /// Button label to expand a list
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get showMore;
+
+  /// Button label to collapse a list
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// Call to action shown when there is no focus data
+  ///
+  /// In en, this message translates to:
+  /// **'Start focusing'**
+  String get startFocusNow;
+
+  /// Tooltip for refresh action
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
   /// Title for habit tracking section
   ///
   /// In en, this message translates to:
@@ -792,6 +903,18 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'Add Habit'**
   String get addHabit;
+
+  /// Title for current tasks section
+  ///
+  /// In en, this message translates to:
+  /// **'Current Tasks'**
+  String get currentTasks;
+
+  /// Habit label
+  ///
+  /// In en, this message translates to:
+  /// **'Habit'**
+  String get habit;
 
   /// Title for editing an existing habit
   ///
@@ -1038,6 +1161,30 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'Search parent task...'**
   String get searchParentTask;
+
+  /// Placeholder text for task search
+  ///
+  /// In en, this message translates to:
+  /// **'Search tasks...'**
+  String get searchTasks;
+
+  /// Title for completed tasks section
+  ///
+  /// In en, this message translates to:
+  /// **'Completed tasks'**
+  String get completedTasks;
+
+  /// Message when search returns no results
+  ///
+  /// In en, this message translates to:
+  /// **'No results found'**
+  String get noResultsFound;
+
+  /// Hint text for duration selection
+  ///
+  /// In en, this message translates to:
+  /// **'Select duration (hour:min)'**
+  String get selectDurationHint;
 
   /// Text shown when dragging a task to convert it to a subtask
   ///
@@ -1542,6 +1689,84 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'I Understand'**
   String get largeDataWarningConfirm;
+
+  /// Text shown when pomodoro timer ends
+  ///
+  /// In en, this message translates to:
+  /// **'TIME\'S UP!'**
+  String get timesUp;
+
+  /// Button label to stop alarm
+  ///
+  /// In en, this message translates to:
+  /// **'STOP ALARM'**
+  String get stopAlarm;
+
+  /// Text shown when dragging task to make it main task
+  ///
+  /// In en, this message translates to:
+  /// **'Release to main task'**
+  String get dropToMainTask;
+
+  /// Message shown when sync timestamp is reset
+  ///
+  /// In en, this message translates to:
+  /// **'Sync timestamp reset, next sync will be full sync'**
+  String get syncTimestampReset;
+
+  /// Button label for full sync
+  ///
+  /// In en, this message translates to:
+  /// **'Full Sync'**
+  String get fullSync;
+
+  /// Title for edit todo dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Todo'**
+  String get editTodo;
+
+  /// Task entity type name
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get entityTodo;
+
+  /// Focus record entity type name
+  ///
+  /// In en, this message translates to:
+  /// **'Focus Record'**
+  String get entityFocusRecord;
+
+  /// Habit entity type name
+  ///
+  /// In en, this message translates to:
+  /// **'Habit'**
+  String get entityHabit;
+
+  /// Habit log entity type name
+  ///
+  /// In en, this message translates to:
+  /// **'Habit Log'**
+  String get entityHabitLog;
+
+  /// Tag entity type name
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get entityTag;
+
+  /// Tag relation entity type name
+  ///
+  /// In en, this message translates to:
+  /// **'Tag Relation'**
+  String get entityTagRelation;
+
+  /// The title for add todo dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Add Todo'**
+  String get addTodoTitle;
 }
 
 class _APPi18nDelegate extends LocalizationsDelegate<APPi18n> {

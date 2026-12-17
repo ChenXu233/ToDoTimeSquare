@@ -141,6 +141,18 @@
   "@noTasksYet": {
     "description": "没有任务时显示的消息"
   },
+  "noResultsFound": "未找到匹配结果",
+  "@noResultsFound": {
+    "description": "搜索无结果时显示的消息"
+  },
+  "completedTasks": "已完成任务",
+  "@completedTasks": {
+    "description": "已完成任务区块标题"
+  },
+  "searchTasks": "搜索任务...",
+  "@searchTasks": {
+    "description": "任务搜索框占位符文本"
+  },
   "taskActions": "任务操作",
   "@taskActions": {
     "description": "任务操作菜单标题"
@@ -221,6 +233,66 @@
       }
     }
   },
+  "focusTrend": "专注趋势",
+  "@focusTrend": {
+    "description": "专注趋势图表标题"
+  },
+  "last7Days": "近 7 天",
+  "@last7Days": {
+    "description": "趋势范围：近 7 天"
+  },
+  "last30Days": "近 30 天",
+  "@last30Days": {
+    "description": "趋势范围：近 30 天"
+  },
+  "rangeTotal": "合计",
+  "@rangeTotal": {
+    "description": "所选范围内专注时长合计"
+  },
+  "dailyAverage": "日均",
+  "@dailyAverage": {
+    "description": "所选范围内日均专注时长"
+  },
+  "bestDay": "最佳单日",
+  "@bestDay": {
+    "description": "所选范围内最佳单日专注时长"
+  },
+  "importanceBreakdown": "重要性分布",
+  "@importanceBreakdown": {
+    "description": "任务重要性分布标题"
+  },
+  "todayCreated": "今日新建",
+  "@todayCreated": {
+    "description": "今日创建的任务数"
+  },
+  "todayCompleted": "今日完成",
+  "@todayCompleted": {
+    "description": "今日完成的任务数"
+  },
+  "totalSessions": "累计次数",
+  "@totalSessions": {
+    "description": "累计专注次数标签"
+  },
+  "averageEfficiency": "平均效率",
+  "@averageEfficiency": {
+    "description": "平均效率评分标签"
+  },
+  "showMore": "查看全部",
+  "@showMore": {
+    "description": "展开列表按钮"
+  },
+  "showLess": "收起",
+  "@showLess": {
+    "description": "收起列表按钮"
+  },
+  "startFocusNow": "开始专注",
+  "@startFocusNow": {
+    "description": "无专注数据时的行动按钮"
+  },
+  "refresh": "刷新",
+  "@refresh": {
+    "description": "刷新按钮提示"
+  },
 
   "habitTracking": "习惯追踪",
   "@habitTracking": {
@@ -245,6 +317,26 @@
   "addHabit": "添加习惯",
   "@addHabit": {
     "description": "添加新习惯标题"
+  },
+  "addTodo": "添加任务",
+  "@addTodo": {
+    "description": "添加任务按钮文本"
+  },
+  "currentTasks": "当前任务",
+  "@currentTasks": {
+    "description": "当前任务区块标题"
+  },
+  "habit": "习惯",
+  "@habit": {
+    "description": "习惯标签"
+  },
+  "daily": "每日",
+  "@daily": {
+    "description": "每日周期标签"
+  },
+  "weekly": "每周",
+  "@weekly": {
+    "description": "每周周期标签"
   },
   "editHabit": "编辑习惯",
   "@editHabit": {
@@ -723,5 +815,65 @@
   "largeDataWarningConfirm": "我知道了",
   "@largeDataWarningConfirm": {
     "description": "关闭大量数据警告的按钮"
+  },
+  "timesUp": "时间到！",
+  "@timesUp": {
+    "description": "番茄钟结束时的文本"
+  },
+  "stopAlarm": "停止闹钟",
+  "@stopAlarm": {
+    "description": "停止闹钟按钮标签"
+  },
+  "dropToMainTask": "松手转为主任务",
+  "@dropToMainTask": {
+    "description": "拖拽任务时显示的文本，用于轉換为主任务"
+  },
+  "syncTimestampReset": "同步时间戳已重置，下次同步将执行全量同步",
+  "@syncTimestampReset": {
+    "description": "同步时间戳重置后显示的消息"
+  },
+  "fullSync": "全量同步",
+  "@fullSync": {
+    "description": "全量同步按钮标签"
+  },
+  "editTodo": "编辑任务",
+  "@editTodo": {
+    "description": "编辑任务对话框标题"
+  },
+  "addTodoTitle": "添加任务",
+  "@addTodoTitle": {
+    "description": "添加任务对话框标题"
+  },
+  "selectDurationHint": "选择时长 (时:分)",
+  "@selectDurationHint": {
+    "description": "时长选择的提示文本"
+  },
+  "noMeta": "无元数据",
+  "@noMeta": {
+    "description": "任务无元数据时显示的文本"
+  },
+  "entityTodo": "任务",
+  "@entityTodo": {
+    "description": "任务实体类型名称"
+  },
+  "entityFocusRecord": "专注记录",
+  "@entityFocusRecord": {
+    "description": "专注记录实体类型名称"
+  },
+  "entityHabit": "习惯",
+  "@entityHabit": {
+    "description": "习惯实体类型名称"
+  },
+  "entityHabitLog": "习惯日志",
+  "@entityHabitLog": {
+    "description": "习惯日志实体类型名称"
+  },
+  "entityTag": "标签",
+  "@entityTag": {
+    "description": "标签实体类型名称"
+  },
+  "entityTagRelation": "标签关系",
+  "@entityTagRelation": {
+    "description": "标签关系实体类型名称"
   }
 }

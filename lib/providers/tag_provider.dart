@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
 import '../models/database/app_database.dart';
 import '../models/database/database_initializer.dart';
 import '../models/database/schema/task_tags.dart';
@@ -133,7 +134,7 @@ class TagProvider with ChangeNotifier {
     bool isPreset = false,
   }) async {
     final tag = TaskTagEntity(
-      id: 'tag_${DateTime.now().millisecondsSinceEpoch}_${_allTags.length}',
+      id: 'tag_${const Uuid().v4()}',
       userId: 'local',
       name: name,
       color: color,

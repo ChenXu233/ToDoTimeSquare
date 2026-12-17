@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import '../i18n/i18n.dart';
 import '../widgets/glass/glass_container.dart';
 import '../widgets/glass/gradient_background.dart';
-import 'todo/widgets/todo_list_widget.dart';
+import 'todo/components/todo_list_widget.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -123,7 +123,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        "Focus. Organize. Achieve.",
+                        i18n.homeMessage,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
                               color: isDark ? Colors.white70 : Colors.black54,

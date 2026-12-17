@@ -1,4 +1,4 @@
-name: ToDoTimeSquare
+name: todo_time_square
 description: "这是一个全新的现代化UI的待办事项应用，用于管理和组织你的待办事项，采用方格计时管理，帮助你更高效地完成任务。"
 # The following line prevents the package from being accidentally published to
 
@@ -18,7 +18,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.8.0
+version: 0.9.0
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -64,6 +64,10 @@ dependencies:
   drift_flutter: ^0.2.8
   sqlite3_flutter_libs: ^0.5.25
   equatable: ^2.0.5
+  uuid: ^4.5.2
+  flutter_secure_storage: ^10.3.4
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:
@@ -78,6 +82,9 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   drift_dev: ^2.22.0
   build_runner: ^2.4.13
+  mocktail: ^1.0.4
+  mockito: ^5.4.4
+  sqlite3: ^2.9.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

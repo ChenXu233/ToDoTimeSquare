@@ -2,6 +2,9 @@ import 'package:drift/drift.dart';
 
 /// 同步元数据表
 /// 用于追踪各实体的同步状态和变更时间
+@TableIndex(name: 'sync_metadata_sync_status_idx', columns: {#syncStatus})
+@TableIndex(name: 'sync_metadata_updated_at_idx', columns: {#updatedAt})
+@TableIndex(name: 'sync_metadata_entity_type_idx', columns: {#entityType})
 class SyncMetadataTable extends Table {
   TextColumn get entityType => text()(); // 'todo' | 'focus_record' | 'habit' | 'habit_log' | 'tag' | 'tag_relation'
   TextColumn get entityId => text()();
@@ -12,10 +15,4 @@ class SyncMetadataTable extends Table {
 
   @override
   Set<Column> get primaryKey => {entityType, entityId};
-
-  List<Set<Column>> get indexes => [
-        {syncStatus},
-        {updatedAt},
-        {entityType},
-      ];
 }

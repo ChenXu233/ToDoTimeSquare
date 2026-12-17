@@ -1,5 +1,7 @@
 import 'package:bitsdojo_window/bitsdojo_window.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/app_colors.dart';
 
 class WindowTitleBar extends StatelessWidget {
   final bool isDark;
@@ -38,8 +40,8 @@ class WindowButtons extends StatelessWidget {
     );
 
     final closeButtonColors = WindowButtonColors(
-      mouseOver: const Color(0xFFD32F2F),
-      mouseDown: const Color(0xFFB71C1C),
+      mouseOver: AppColors.closeButtonHover,
+      mouseDown: AppColors.closeButtonDown,
       iconNormal: Theme.of(context).colorScheme.onSurface,
       iconMouseOver: Colors.white,
     );

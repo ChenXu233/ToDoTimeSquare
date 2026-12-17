@@ -18,6 +18,9 @@ class APPi18nEn extends APPi18n {
   String get addTask => 'Add Task';
 
   @override
+  String get addTodo => 'Add Todo';
+
+  @override
   String get taskName => 'Task Name';
 
   @override
@@ -152,6 +155,15 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get high => 'High';
+
+  @override
+  String get daily => 'Daily';
+
+  @override
+  String get weekly => 'Weekly';
+
+  @override
+  String get noMeta => 'No metadata';
 
   @override
   String get pleaseEnterTitle => 'Please enter a title';
@@ -352,6 +364,51 @@ class APPi18nEn extends APPi18n {
   }
 
   @override
+  String get focusTrend => 'Focus Trend';
+
+  @override
+  String get last7Days => '7 days';
+
+  @override
+  String get last30Days => '30 days';
+
+  @override
+  String get rangeTotal => 'Total';
+
+  @override
+  String get dailyAverage => 'Daily avg';
+
+  @override
+  String get bestDay => 'Best day';
+
+  @override
+  String get importanceBreakdown => 'Importance breakdown';
+
+  @override
+  String get todayCreated => 'Created today';
+
+  @override
+  String get todayCompleted => 'Completed today';
+
+  @override
+  String get totalSessions => 'Total sessions';
+
+  @override
+  String get averageEfficiency => 'Avg efficiency';
+
+  @override
+  String get showMore => 'Show all';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get startFocusNow => 'Start focusing';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
   String get habitTracking => 'Habit Tracking';
 
   @override
@@ -368,6 +425,12 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get addHabit => 'Add Habit';
+
+  @override
+  String get currentTasks => 'Current Tasks';
+
+  @override
+  String get habit => 'Habit';
 
   @override
   String get editHabit => 'Edit Habit';
@@ -503,6 +566,18 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get searchParentTask => 'Search parent task...';
+
+  @override
+  String get searchTasks => 'Search tasks...';
+
+  @override
+  String get completedTasks => 'Completed tasks';
+
+  @override
+  String get noResultsFound => 'No results found';
+
+  @override
+  String get selectDurationHint => 'Select duration (hour:min)';
 
   @override
   String get dropToSubtask => 'Release to convert to subtask';
@@ -762,4 +837,44 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get largeDataWarningConfirm => 'I Understand';
+
+  @override
+  String get timesUp => 'TIME\'S UP!';
+
+  @override
+  String get stopAlarm => 'STOP ALARM';
+
+  @override
+  String get dropToMainTask => 'Release to main task';
+
+  @override
+  String get syncTimestampReset =>
+      'Sync timestamp reset, next sync will be full sync';
+
+  @override
+  String get fullSync => 'Full Sync';
+
+  @override
+  String get editTodo => 'Edit Todo';
+
+  @override
+  String get entityTodo => 'Task';
+
+  @override
+  String get entityFocusRecord => 'Focus Record';
+
+  @override
+  String get entityHabit => 'Habit';
+
+  @override
+  String get entityHabitLog => 'Habit Log';
+
+  @override
+  String get entityTag => 'Tag';
+
+  @override
+  String get entityTagRelation => 'Tag Relation';
+
+  @override
+  String get addTodoTitle => 'Add Todo';
 }

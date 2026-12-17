@@ -4,6 +4,9 @@ import 'package:drift/drift.dart';
 enum HabitTargetType { daily, weekly }
 
 /// 习惯表定义
+@TableIndex(name: 'habits_is_active_idx', columns: {#isActive})
+@TableIndex(name: 'habits_created_at_idx', columns: {#createdAt})
+@TableIndex(name: 'habits_linked_todo_id_idx', columns: {#linkedTodoId})
 class Habits extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 100)();
@@ -15,12 +18,8 @@ class Habits extends Table {
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get archivedAt => dateTime().nullable()();
+  TextColumn get linkedTodoId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
-
-  List<Set<Column>> get indexes => [
-        {isActive},
-        {createdAt},
-      ];
 }

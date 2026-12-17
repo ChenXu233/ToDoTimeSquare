@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 
-import '../models/sync_record.dart';
+import '../models/dtos/sync_dto.dart';
 import '../services/sync_service.dart';
 import 'auth_provider.dart';
+import 'habit_provider.dart';
+import 'statistics_provider.dart';
+import 'tag_provider.dart';
+import 'todo_provider.dart';
 
 // Web端下载数量阈值
 const int _kWebDownloadThreshold = 1000;
@@ -241,11 +245,23 @@ class SyncSettingsProvider with ChangeNotifier {
     _showLargeDataWarning = false;
     notifyListeners();
 
+    // 预先取好刷新入口，避免 await 之后使用已销毁的 BuildContext。
+    final todoProvider = context.read<TodoProvider>();
+    final habitProvider = context.read<HabitProvider>();
+    final tagProvider = context.read<TagProvider>();
+    final statisticsProvider = context.read<StatisticsProvider>();
+
     try {
       final response = await syncService.sync(authProvider.accessToken!);
 
       if (response.success) {
         await setLastSyncTimestamp(response.serverTimestamp);
+        await _refreshProvidersAfterSync(
+          todoProvider: todoProvider,
+          habitProvider: habitProvider,
+          tagProvider: tagProvider,
+          statisticsProvider: statisticsProvider,
+        );
 
         // Web端检测大量数据警告
         if (kIsWeb && response.serverRecords.length > _kWebDownloadThreshold) {
@@ -267,6 +283,28 @@ class SyncSettingsProvider with ChangeNotifier {
     } finally {
       _isSyncing = false;
       notifyListeners();
+    }
+  }
+
+  /// 同步直接写数据库，需要让各 Provider 的内存缓存与数据库重新对齐。
+  Future<void> _refreshProvidersAfterSync({
+    required TodoProvider todoProvider,
+    required HabitProvider habitProvider,
+    required TagProvider tagProvider,
+    required StatisticsProvider statisticsProvider,
+  }) async {
+    final refreshers = <String, Future<void> Function()>{
+      'todos': todoProvider.reload,
+      'habits': habitProvider.reload,
+      'tags': tagProvider.loadTags,
+      'statistics': statisticsProvider.loadAllData,
+    };
+    for (final entry in refreshers.entries) {
+      try {
+        await entry.value();
+      } catch (e) {
+        debugPrint('同步后刷新 ${entry.key} 失败: $e');
+      }
     }
   }
 }

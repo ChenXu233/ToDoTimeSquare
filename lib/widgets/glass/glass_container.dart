@@ -1,5 +1,7 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/design_tokens.dart';
 
 class GlassContainer extends StatelessWidget {
   final Widget child;
@@ -28,14 +30,14 @@ class GlassContainer extends StatelessWidget {
     return Container(
       margin: margin,
       child: ClipRRect(
-        borderRadius: borderRadius ?? BorderRadius.circular(20),
+        borderRadius: borderRadius ?? BorderRadius.circular(DesignTokens.radiusLarge),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
           child: Container(
             padding: padding,
             decoration: BoxDecoration(
               color: color.withAlpha(((opacity) * 255).round()),
-              borderRadius: borderRadius ?? BorderRadius.circular(20),
+              borderRadius: borderRadius ?? BorderRadius.circular(DesignTokens.radiusLarge),
               border:
                   border ??
                   Border.all(

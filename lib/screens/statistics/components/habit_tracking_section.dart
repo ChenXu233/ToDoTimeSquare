@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../i18n/i18n.dart';
 import '../../../models/entities/habit_model.dart';
-import '../../../widgets/glass/glass_container.dart';
-import '../../../providers/statistics_provider.dart';
+import '../../../providers/habit_provider.dart';
+import '../../../theme/app_colors.dart';
 import 'habit_form_dialog.dart';
+import 'stats_glass_panel.dart';
 
-/// 习惯追踪区块组件
+/// 习惯追踪区块：统一面板 + 紧凑行，减少逐卡片玻璃模糊。
 class HabitTrackingSection extends StatefulWidget {
   final bool isDark;
   final APPi18n i18n;
@@ -24,170 +25,217 @@ class HabitTrackingSection extends StatefulWidget {
 class _HabitTrackingSectionState extends State<HabitTrackingSection> {
   @override
   Widget build(BuildContext context) {
-    final stats = context.watch<StatisticsProvider>();
+    final stats = context.watch<HabitProvider>();
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 标题栏
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              widget.i18n.habitTracking,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
+    return StatsGlassPanel(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withAlpha(28),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.loop_rounded,
+                  size: 19,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  widget.i18n.habitTracking,
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-            ),
-            Text(
-              '${stats.checkedInTodayCount}/${stats.totalActiveHabits} ${widget.i18n.checkedIn}',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).primaryColor,
+                ),
+              ),
+              if (stats.totalActiveHabits > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
                   ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // 习惯列表或空状态
-        if (stats.habits.isEmpty)
-          _buildEmptyState()
-        else
-          _buildHabitGrid(context, stats),
-      ],
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withAlpha(24),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${stats.checkedInTodayCount}/${stats.totalActiveHabits} ${widget.i18n.checkedIn}',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (stats.habits.isEmpty)
+            _buildEmptyState(context)
+          else
+            _buildHabitList(context, stats),
+        ],
+      ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return GlassContainer(
-      opacity: widget.isDark ? 0.08 : 0.15,
-      borderRadius: BorderRadius.circular(16),
-      padding: const EdgeInsets.all(32),
-      child: Center(
-        child: Column(
-          children: [
+  Widget _buildEmptyState(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 22),
+      child: Column(
+        children: [
           Icon(
-            Icons.loop_outlined,
-            size: 48,
-            color: Theme.of(context).hintColor.withAlpha(100),
+            Icons.loop_rounded,
+            size: 40,
+            color: scheme.onSurfaceVariant.withAlpha(120),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Text(
             widget.i18n.noHabitsYet,
-            style: TextStyle(
-              color: Theme.of(context).hintColor.withAlpha(128),
-              fontSize: 16,
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
+          const SizedBox(height: 4),
+          Text(
+            widget.i18n.createFirstHabit,
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant.withAlpha(190),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.tonalIcon(
             onPressed: () => _showAddHabitDialog(context),
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded, size: 18),
             label: Text(widget.i18n.addHabit),
           ),
         ],
       ),
-    ),
     );
   }
 
-  Widget _buildHabitGrid(BuildContext context, StatisticsProvider stats) {
+  Widget _buildHabitList(BuildContext context, HabitProvider stats) {
+    final scheme = Theme.of(context).colorScheme;
+    final habits = stats.habits;
     return Column(
       children: [
-        // 习惯卡片列表
-        ...stats.habits.map((habit) => _buildHabitCard(context, habit, stats)),
-        const SizedBox(height: 16),
-        // 添加习惯按钮
-        TextButton.icon(
-          onPressed: () => _showAddHabitDialog(context),
-          icon: const Icon(Icons.add_circle_outline),
-          label: Text(widget.i18n.addHabit),
+        for (var i = 0; i < habits.length; i++) ...[
+          if (i > 0)
+            Divider(height: 1, color: scheme.outlineVariant.withAlpha(70)),
+          _buildHabitRow(context, habits[i], stats),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: TextButton.icon(
+              onPressed: () => _showAddHabitDialog(context),
+              icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+              label: Text(widget.i18n.addHabit),
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildHabitCard(BuildContext context, HabitEntity habit, StatisticsProvider stats) {
+  Widget _buildHabitRow(
+    BuildContext context,
+    HabitEntity habit,
+    HabitProvider stats,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final isCheckedIn = stats.isHabitCheckedInToday(habit.id);
     final streak = stats.getHabitStreak(habit.id);
     final color = _parseColor(habit.color);
 
-    return GlassContainer(
-      opacity: widget.isDark ? 0.08 : 0.15,
-      borderRadius: BorderRadius.circular(16),
-      padding: const EdgeInsets.all(16),
-      margin: const EdgeInsets.only(bottom: 12),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
-          // 颜色指示器
           Container(
-            width: 8,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(4),
-            ),
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 16),
-          // 习惯信息
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   habit.name,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 if (habit.description != null && habit.description!.isNotEmpty)
-                  Text(
-                    habit.description!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.color
-                              ?.withAlpha(128),
-                        ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      habit.description!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    if (streak > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.withAlpha(50),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.local_fire_department, size: 14, color: Colors.amber),
-                            const SizedBox(width: 4),
-                            Text(
+                if (streak > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.tertiary.withAlpha(28),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 13,
+                            color: scheme.tertiary,
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
                               '$streak ${widget.i18n.streakDays}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.amber,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: scheme.tertiary,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                  ],
-                ),
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(width: 16),
-          // 打卡按钮
+          const SizedBox(width: 12),
           _buildCheckInButton(context, habit, isCheckedIn),
         ],
       ),
@@ -199,67 +247,55 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
     HabitEntity habit,
     bool isCheckedIn,
   ) {
-    final stats = context.read<StatisticsProvider>();
-
-    return InkWell(
-      onTap: () async {
-        if (isCheckedIn) {
-          await stats.uncheckHabit(habit.id);
-        } else {
-          await stats.checkInHabit(habit.id);
-          if (mounted) {
-            _showCheckInSuccess(widget.i18n);
-          }
-        }
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: isCheckedIn
-              ? Colors.green.withAlpha(30)
-              : Theme.of(context).primaryColor.withAlpha(20),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isCheckedIn ? Colors.green : Theme.of(context).primaryColor,
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isCheckedIn ? Icons.check_circle : Icons.add_circle_outline,
-              size: 20,
-              color: isCheckedIn ? Colors.green : Theme.of(context).primaryColor,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              isCheckedIn ? widget.i18n.checkedIn : widget.i18n.checkIn,
-              style: TextStyle(
-                color: isCheckedIn ? Colors.green : Theme.of(context).primaryColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
+    final stats = context.read<HabitProvider>();
+    final style = ButtonStyle(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: WidgetStateProperty.all(
+        const EdgeInsets.symmetric(horizontal: 12),
       ),
+      minimumSize: WidgetStateProperty.all(const Size(0, 36)),
+      shape: WidgetStateProperty.all(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+
+    Future<void> toggle() async {
+      if (isCheckedIn) {
+        await stats.uncheckHabit(habit.id);
+      } else {
+        await stats.checkInHabit(habit.id);
+        if (context.mounted) _showCheckInSuccess(widget.i18n);
+      }
+    }
+
+    if (isCheckedIn) {
+      return FilledButton.tonalIcon(
+        onPressed: toggle,
+        style: style,
+        icon: const Icon(Icons.check_circle_rounded, size: 16),
+        label: Text(widget.i18n.checkedIn),
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: toggle,
+      style: style,
+      icon: const Icon(Icons.add_rounded, size: 16),
+      label: Text(widget.i18n.checkIn),
     );
   }
 
   void _showAddHabitDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => HabitFormDialog(
-        i18n: widget.i18n,
-        onSave: (name, description, color) {
-          context.read<StatisticsProvider>().createHabit(
-                name: name,
-                description: description,
-                color: color,
-              );
-        },
-      ),
+    HabitFormDialog.show(
+      context,
+      i18n: widget.i18n,
+      onSave: (name, description, color) async {
+        await context.read<HabitProvider>().createHabit(
+          name: name,
+          description: description,
+          color: color,
+        );
+      },
     );
   }
 
@@ -276,12 +312,12 @@ class _HabitTrackingSectionState extends State<HabitTrackingSection> {
 
   Color _parseColor(String? hexColor) {
     if (hexColor == null || hexColor.isEmpty) {
-      return const Color(0xFF4CAF50);
+      return AppColors.success;
     }
     try {
       return Color(int.parse(hexColor.replaceAll('#', '0xFF')));
     } catch (e) {
-      return const Color(0xFF4CAF50);
+      return AppColors.success;
     }
   }
 }

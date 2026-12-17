@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:confetti/confetti.dart';
@@ -6,11 +6,11 @@ import '../../providers/pomodoro_provider.dart';
 import '../../providers/todo_provider.dart';
 import '../../i18n/i18n.dart';
 import '../../models/models.dart' show TaskModel;
-import 'widgets/task_tray.dart';
-import 'widgets/settings_dialog.dart';
-import 'widgets/info_dialog.dart';
-import 'widgets/completion_dialog.dart';
-import 'widgets/music_player_dialog.dart';
+import 'components/task_tray.dart';
+import 'components/settings_dialog.dart';
+import 'components/info_dialog.dart';
+import 'components/completion_dialog.dart';
+import 'components/music_player_dialog.dart';
 
 class PomodoroScreen extends StatefulWidget {
   final TaskModel? initialTask;
@@ -110,9 +110,11 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
     if (taskId == null) return;
 
     await context.read<TodoProvider>().markTodoCompleted(taskId);
-    if (!mounted) return;
+    if (!context.mounted) return;
 
     provider.resetTimer(clearTask: true);
+    if (!mounted) return;
+
     setState(() {
       _isTaskExpanded = false;
     });
@@ -179,7 +181,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                     // Status Text (Small)
                     Text(
                       provider.isRinging
-                          ? "TIME'S UP!"
+                          ? i18n.timesUp
                           : (provider.status == PomodoroStatus.focus
                                     ? i18n.pomodoroStatusFocus
                                     : i18n.pomodoroStatusShortBreak)
@@ -230,7 +232,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                     // Minimal Controls
                     if (provider.isRinging)
                       ElevatedButton(
-                        onPressed: provider.stopAlarm,
+                        onPressed: () => provider.stopAlarm(),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: Colors.red,
@@ -239,9 +241,9 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                             vertical: 16,
                           ),
                         ),
-                        child: const Text(
-                          "STOP ALARM",
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                        child: Text(
+                          i18n.stopAlarm,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       )
                     else
@@ -260,8 +262,8 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                               const SizedBox(width: 40),
                               IconButton(
                                 onPressed: provider.isRunning
-                                    ? provider.pauseTimer
-                                    : provider.startTimer,
+                                    ? () => provider.pauseTimer()
+                                    : () => provider.startTimer(),
                                 icon: Icon(
                                   provider.isRunning
                                       ? Icons.pause
@@ -272,7 +274,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                               ),
                               const SizedBox(width: 40),
                               IconButton(
-                                onPressed: provider.skipPhase,
+                                onPressed: () => provider.skipPhase(),
                                 icon: const Icon(Icons.skip_next),
                                 color: fgColor.withAlpha(((0.5) * 255).round()),
                                 iconSize: 24,

@@ -2,133 +2,120 @@
 
 # Todo Time Square ⏰✅
 
-[![Flutter](https://img.shields.io/badge/Flutter-3.9+-02569B?logo=flutter)](https://flutter.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-3.50+-02569B?logo=flutter)](https://flutter.dev)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**随性选择 · 深度专注**
+**自由选择 · 专注执行**
 
 </div>
 
-<div align="center">
+Todo Time Square 是一款面向追求灵活节奏用户的生产力应用：把无强制顺序的开放任务池、可定制的番茄钟、习惯追踪、标签与专注统计结合起来，并支持账号认证与多设备增量同步。
 
-专为追求灵活性与自发性的创造者（如MBTI中的P型特质）设计的效率伴侣：
+## 功能一览
 
-“融合开放式任务管理与可定制番茄工作法，让您从自由池中即时挑选任务，一键进入无干扰的心流状态。”
+- **任务管理**：主任务/子任务、拖拽排序（持久化保存）、重要程度、预计时长、计划开始时间、标签；
+- **番茄钟**：专注/休息阶段、自定义时长与提醒方式、结束时统计入账，可配合背景音乐；
+- **习惯追踪**：每日/每周习惯、连续打卡天数、今日打卡进度；
+- **统计报表**：统一玻璃拟态的响应式统计页——今日专注 Hero 概览、7/30 天趋势切换（缺失日期补零、本地化星期、悬浮详情、合计/日均/最佳日）、任务完成率环与重要性分布、Top 5 可展开专注排行、紧凑习惯打卡区；
+- **云同步**：FastAPI 后端 + JWT 认证，本地变更增量上传、服务端变更事务合并与冲突解决；
+- **AI 任务拆解**：在新建任务时可调用 Claude 进行任务分析（需要自行配置 API Key）；
+- **数据与界面**：JSON/CSV 导入导出、中英文国际化、浅色/深色主题与 Liquid Glass 风格组件；
+- **多平台**：Windows、Linux、macOS、Android、iOS、Web。
 
-</div>
+## 技术栈
 
-<div align="center">
+| 层 | 技术 |
+| --- | --- |
+| 客户端 | Flutter 3.50.3 / Dart 3.14、Provider、go_router |
+| 本地存储 | Drift + SQLite（schema v5，含迁移与索引） |
+| 敏感数据 | `flutter_secure_storage`（自动迁移旧的 SharedPreferences 令牌/API Key） |
+| 后端 | FastAPI、SQLAlchemy Async、SQLite、python-jose、bcrypt、PDM |
+| 质量保障 | `flutter analyze`、`flutter test`、`pytest`、GitHub Actions PR 门禁 |
 
-## 设计哲学
+## 快速开始
 
-</div>
+### 1. 客户端
 
-<div align="center">
+要求 Flutter `3.50.3`（Dart 3.14）。
 
-我们相信真正的生产力源于自由而非束缚。传统日程工具要求严格规划，而我们将宏观目标拆解为独立、可随时执行的微任务。您无需预先安排全天计划，只需从开放池中选取当下最想完成的任务，立即开启一段专注旅程。每次冲刺后，系统将自动记录进度并提供直观反馈，让持续进步成为自然习惯。
+```powershell
+flutter pub get
+flutter run -d windows   # 或 android / ios / macos / linux / chrome
+```
 
-</div>
+生成 Drift 数据库代码：
 
-<div align="center">
+```powershell
+dart run build_runner build --delete-conflicting-outputs
+```
 
-## 主要特性
+### 2. 后端
 
-</div>
+要求 Python 3.11 与 PDM。
 
-<div align="center">
+```powershell
+cd backend
+Copy-Item .env.example .env
+# 编辑 .env：JWT_SECRET_KEY 填入强随机值；CORS_ORIGINS 填允许访问的 Web 来源
+pdm install --dev
+pdm run dev              # http://localhost:8000
+```
 
-- **自由任务池**：无顺序限制，随时添加、浏览或移除，保持思维轻盈。
-- **智能番茄钟**：自定义专注与休息时长，从任务池一键启动专属冲刺。
-- **沉浸式界面**：极简设计，自动屏蔽干扰，实时可视化进度与时间流逝。
-- **成就系统**：每次专注后自动标记进度，累积数据生成个人效率洞察。
-- **全平台适配**：基于Flutter构建，提供流畅一致的跨设备体验。
+生产环境请设置 `ENVIRONMENT=production`：此时缺少 `JWT_SECRET_KEY`、使用占位符或长度不足 16 的密钥都会导致服务拒绝启动；CORS 不再允许通配符 `*`。
 
-</div>
+## 测试与 CI
 
-<div align="center">
+```powershell
+# Flutter
+flutter analyze
+flutter test --no-pub --coverage
+dart run tool/check_coverage.dart 50   # 可维护源码覆盖率门槛（排除 .g.dart / i18n 生成文件）
 
-## 为何选择此方法？
+# 仅在 UI 变化需要更新统计页截图基线时运行
+flutter test --no-pub --update-goldens test/screens/statistics/statistics_golden_test.dart
 
-</div>
+# Backend
+cd backend
+pdm run pytest -q
+```
 
-<div align="center">
-
-- **决策极简化**：将"今天做什么"的庞大压力转化为"现在做这件"的轻松选择。
-- **灵活变专注**：顺应自发思维模式，将跳跃性灵感转化为可执行的短周期产出。
-- **正向循环激励**：即时视觉反馈与数据累积，潜移默化构建持续专注的成就感。
-
-</div>
-
-<div align="center">
-
-## 快速入门
-
-</div>
-
-<div align="center">
-
-1.  获取项目代码：
-    ```bash
-    git clone https://github.com/ChenXu233/ToDoTimeSquare.git
-    cd ToDoTimeSquare
-    ```
-
-2.  安装依赖并准备本地化资源：
-    ```bash
-    flutter pub get
-    flutter gen-l10n
-    ```
-
-3.  运行应用程序：
-    ```bash
-    flutter run
-    ```
-    （可指定平台，例如：`flutter run -d windows`）
-
-</div>
-
-<div align="center">
+- `.github/workflows/ci.yaml`：push（main/dev）与 PR 时执行 Flutter 静态检查 + 测试 + 覆盖率门槛（50%，排除生成文件）+ 覆盖率归档，以及后端 pytest（配置、CORS、认证接口与 `/sync` 上传/鉴权/权限）；
+- `.github/workflows/release.yaml`、`deploy_pages.yaml`：使用 Flutter `3.50.3` 构建发布版本与 GitHub Pages；
+- 客户端已迁移到 `package:material_ui/material_ui.dart` / `package:cupertino_ui/cupertino_ui.dart`，`flutter analyze` 当前为 0 issue，CI 直接以严格模式作为门禁。
 
 ## 项目结构
 
-</div>
+```text
+lib/
+  main.dart                 应用入口与 Provider 组装
+  routes/                   路由配置
+  models/                   Drift 表定义/数据库/实体/仓库/统计 DTO
+  providers/                页面状态与领域逻辑（Todo/Habit/Statistics/Pomodoro/Sync 等）
+  services/                 同步、认证、AI、导出、通知、安全存储等
+  screens/                  页面与组件
+  widgets/                  通用玻璃拟态、错误态、同步冲突等组件
+  i18n/                     生成的多语言资源
+backend/
+  app/                      FastAPI 路由、模型、配置、同步与认证服务
+  tests/                    后端配置/安全/认证/同步接口测试
+docs/                       AI 任务系统与 Liquid Glass 设计文档
+test/                       Flutter 单元/仓储/Provider/服务/Widget/Golden 测试
+tool/                       CI 辅助脚本（覆盖率门槛检查）
+```
 
-<div align="center">
+## 数据与同步约定
 
-- `lib/` - 应用核心代码（主入口、界面、状态管理、组件）。
-- `assets/` - 静态资源文件（图片、字体、音频）。
-- `l10n/` & `i18n/` - 国际化与多语言支持文件。
+- 任务手动排序保存在 `todos.sort_order`；同一父任务下未完成任务按 `sort_order` 升序、`created_at` 降序；
+- 同步合并服务端记录时保留服务端 `updated_at`，整批合并处于同一事务中；同步完成后会刷新 Todo/Habit/Tag/Statistics Provider 的内存缓存；
+- 账号 token 与 Claude API Key 存储在系统安全存储中；旧版本 SharedPreferences 中的明文值会在首次读取时迁移并清理。
 
-</div>
+## 统计页约定
 
-<div align="center">
+- `StatisticsRepository.getDailyStats(days)` 总是返回从今天向前连续的 `days` 个自然日（无记录补零），趋势图按真实日期绑定；
+- 概览、任务完成率与专注排行均在 SQL 层聚合：排行按 `task_id` 分组统计全部历史记录，不再只取最近 100 条；
+- 趋势范围由 `StatisticsProvider.range`（7/30 天）控制，切换只重载趋势相关查询；
+- 统计页 Widget 测试覆盖 390/800/1280 三种宽度、范围切换、排行展开、空状态、打卡交互与中文本地化，并包含三张 screenshot golden 基线。
 
-## 参与贡献
+## 许可证
 
-</div>
-
-<div align="center">
-
-欢迎提交Issue反馈建议或通过Pull Request贡献代码。
-
-如需深入讨论功能设计，请在Issue中@ChenXu233。
-
-</div>
-
-<div align="center">
-
-## 开源许可
-
-</div>
-
-<div align="center">
-
-本项目基于MIT许可证开源，详见项目根目录下的`LICENSE`文件。
-
-</div>
-
-<div align="center">
-
-用 ❤️ 与 Flutter 构建
-
-</div>
+MIT，详见 `LICENSE`。

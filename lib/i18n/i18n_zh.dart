@@ -18,6 +18,9 @@ class APPi18nZh extends APPi18n {
   String get addTask => '添加任务';
 
   @override
+  String get addTodo => '添加任务';
+
+  @override
   String get taskName => '任务名称';
 
   @override
@@ -151,6 +154,15 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get high => '高';
+
+  @override
+  String get daily => '每日';
+
+  @override
+  String get weekly => '每周';
+
+  @override
+  String get noMeta => '无元数据';
 
   @override
   String get pleaseEnterTitle => '请输入标题';
@@ -350,6 +362,51 @@ class APPi18nZh extends APPi18n {
   }
 
   @override
+  String get focusTrend => '专注趋势';
+
+  @override
+  String get last7Days => '近 7 天';
+
+  @override
+  String get last30Days => '近 30 天';
+
+  @override
+  String get rangeTotal => '合计';
+
+  @override
+  String get dailyAverage => '日均';
+
+  @override
+  String get bestDay => '最佳单日';
+
+  @override
+  String get importanceBreakdown => '重要性分布';
+
+  @override
+  String get todayCreated => '今日新建';
+
+  @override
+  String get todayCompleted => '今日完成';
+
+  @override
+  String get totalSessions => '累计次数';
+
+  @override
+  String get averageEfficiency => '平均效率';
+
+  @override
+  String get showMore => '查看全部';
+
+  @override
+  String get showLess => '收起';
+
+  @override
+  String get startFocusNow => '开始专注';
+
+  @override
+  String get refresh => '刷新';
+
+  @override
   String get habitTracking => '习惯追踪';
 
   @override
@@ -366,6 +423,12 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get addHabit => '添加习惯';
+
+  @override
+  String get currentTasks => '当前任务';
+
+  @override
+  String get habit => '习惯';
 
   @override
   String get editHabit => '编辑习惯';
@@ -491,6 +554,18 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get searchParentTask => '搜索父任务...';
+
+  @override
+  String get searchTasks => '搜索任务...';
+
+  @override
+  String get completedTasks => '已完成任务';
+
+  @override
+  String get noResultsFound => '未找到匹配结果';
+
+  @override
+  String get selectDurationHint => '选择时长 (时:分)';
 
   @override
   String get dropToSubtask => '松手转为子任务';
@@ -747,4 +822,43 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get largeDataWarningConfirm => '我知道了';
+
+  @override
+  String get timesUp => '时间到！';
+
+  @override
+  String get stopAlarm => '停止闹钟';
+
+  @override
+  String get dropToMainTask => '松手转为主任务';
+
+  @override
+  String get syncTimestampReset => '同步时间戳已重置，下次同步将执行全量同步';
+
+  @override
+  String get fullSync => '全量同步';
+
+  @override
+  String get editTodo => '编辑任务';
+
+  @override
+  String get entityTodo => '任务';
+
+  @override
+  String get entityFocusRecord => '专注记录';
+
+  @override
+  String get entityHabit => '习惯';
+
+  @override
+  String get entityHabitLog => '习惯日志';
+
+  @override
+  String get entityTag => '标签';
+
+  @override
+  String get entityTagRelation => '标签关系';
+
+  @override
+  String get addTodoTitle => '添加任务';
 }

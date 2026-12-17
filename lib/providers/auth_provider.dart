@@ -1,17 +1,19 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 
 import '../models/auth/user.dart';
 import '../services/auth_service.dart';
+import '../services/secure_storage_service.dart';
 
 class AuthProvider with ChangeNotifier {
   static const String _accessTokenKey = 'auth_access_token';
   static const String _refreshTokenKey = 'auth_refresh_token';
   static const String _userKey = 'auth_user';
 
-  final AuthService _authService = AuthService();
+  final AuthService _authService;
+  final SecureStorageService _secureStorage;
 
   bool _isLoading = false;
   bool _isLoggedIn = false;
@@ -28,16 +30,25 @@ class AuthProvider with ChangeNotifier {
   User? get currentUser => _currentUser;
   String? get errorMessage => _errorMessage;
 
-  AuthProvider() {
+  AuthProvider({
+    required AuthService authService,
+    SecureStorageService secureStorage = const SecureStorageService(),
+  })  : _authService = authService,
+        _secureStorage = secureStorage {
     _loadSavedAuth();
   }
 
-  /// Load saved authentication data from SharedPreferences
+  /// Load saved authentication data from secure storage (legacy prefs are migrated).
   Future<void> _loadSavedAuth() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      _accessToken = prefs.getString(_accessTokenKey);
-      _refreshToken = prefs.getString(_refreshTokenKey);
+      _accessToken = await _secureStorage.read(
+        _accessTokenKey,
+        legacyPrefsKey: _accessTokenKey,
+      );
+      _refreshToken = await _secureStorage.read(
+        _refreshTokenKey,
+        legacyPrefsKey: _refreshTokenKey,
+      );
 
       if (_accessToken != null && _refreshToken != null) {
         _isLoggedIn = true;
@@ -76,7 +87,7 @@ class AuthProvider with ChangeNotifier {
       // Get user info
       _currentUser = await _authService.getCurrentUser(_accessToken!);
 
-      // Save to SharedPreferences
+      // Save to secure storage
       await _saveAuth();
 
       _isLoading = false;
@@ -138,11 +149,10 @@ class AuthProvider with ChangeNotifier {
     _currentUser = null;
     _errorMessage = null;
 
-    // Clear from SharedPreferences
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_accessTokenKey);
-    await prefs.remove(_refreshTokenKey);
-    await prefs.remove(_userKey);
+    // Clear from secure storage and any legacy prefs
+    await _secureStorage.delete(_accessTokenKey, legacyPrefsKey: _accessTokenKey);
+    await _secureStorage.delete(_refreshTokenKey, legacyPrefsKey: _refreshTokenKey);
+    await _secureStorage.delete(_userKey, legacyPrefsKey: _userKey);
 
     notifyListeners();
   }
@@ -153,17 +163,28 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Save auth data to SharedPreferences
+  /// Save auth data to secure storage
   Future<void> _saveAuth() async {
-    final prefs = await SharedPreferences.getInstance();
     if (_accessToken != null) {
-      await prefs.setString(_accessTokenKey, _accessToken!);
+      await _secureStorage.write(
+        _accessTokenKey,
+        _accessToken!,
+        legacyPrefsKey: _accessTokenKey,
+      );
     }
     if (_refreshToken != null) {
-      await prefs.setString(_refreshTokenKey, _refreshToken!);
+      await _secureStorage.write(
+        _refreshTokenKey,
+        _refreshToken!,
+        legacyPrefsKey: _refreshTokenKey,
+      );
     }
     if (_currentUser != null) {
-      await prefs.setString(_userKey, jsonEncode(_currentUser!.toJson()));
+      await _secureStorage.write(
+        _userKey,
+        jsonEncode(_currentUser!.toJson()),
+        legacyPrefsKey: _userKey,
+      );
     }
   }
 

@@ -1,8 +1,11 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
 import 'package:provider/provider.dart';
 import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
@@ -12,12 +15,16 @@ import 'providers/theme_provider.dart';
 import 'providers/pomodoro_provider.dart';
 import 'providers/background_music_provider.dart';
 import 'providers/todo_provider.dart';
+import 'providers/habit_provider.dart';
 import 'providers/statistics_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/tag_provider.dart';
 import 'providers/sync_settings_provider.dart';
+import 'providers/ai_settings_provider.dart';
 import 'services/sync_service.dart';
+import 'models/dtos/sync_settings.dart';
 import 'services/auth_service.dart';
+import 'services/focus_record_service.dart';
 import 'widgets/window/window_title_bar.dart';
 import 'services/notification_service.dart';
 import 'models/database/database_initializer.dart'; // 导入数据库初始化
@@ -33,9 +40,7 @@ void main() async {
   // UI is up so failures don't prevent the app from starting.
 
   // 初始化数据库（包含数据迁移）
-  final dbInitResult = await DatabaseInitializer().initialize(
-    enableMigration: false,
-  );
+  final dbInitResult = await DatabaseInitializer().initialize();
   if (kDebugMode) {
     if (dbInitResult.success) {
       debugPrint('Database initialized successfully: ${dbInitResult.message}');
@@ -78,7 +83,8 @@ void main() async {
         scaffoldMessengerKey.currentState?.showSnackBar(
           SnackBar(
             content: Text(
-              i18n?.notificationServiceUnavailable ?? 'Notification service unavailable',
+              i18n?.notificationServiceUnavailable ??
+                  'Notification service unavailable',
             ),
           ),
         );
@@ -97,24 +103,35 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => StatisticsProvider()),
         ChangeNotifierProvider(create: (_) => TodoProvider()),
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => HabitProvider()),
+        Provider(create: (_) => AuthService()),
+        ChangeNotifierProvider(
+          create: (context) =>
+              AuthProvider(authService: context.read<AuthService>()),
+        ),
         ChangeNotifierProvider(create: (_) => BackgroundMusicProvider()),
         ChangeNotifierProvider(create: (_) => TagProvider()),
         ChangeNotifierProvider(create: (_) => SyncSettingsProvider()),
-        Provider(create: (_) => AuthService()),
-        ChangeNotifierProvider(create: (context) => SyncService(
-          authService: context.read<AuthService>(),
-          syncSettings: context.read<SyncSettingsProvider>(),
-        )),
-        ChangeNotifierProxyProvider2<
-          StatisticsProvider,
-          BackgroundMusicProvider,
-          PomodoroProvider
-        >(
-          create: (_) => PomodoroProvider(),
-          update: (_, stats, bgMusic, pomodoro) => pomodoro!
-            ..setStatisticsProvider(stats)
-            ..setBackgroundMusicProvider(bgMusic),
+        ChangeNotifierProvider(create: (_) => AISettingsProvider()),
+        Provider(create: (_) => FocusRecordService()),
+        ChangeNotifierProvider(
+          create: (context) => SyncService(
+            authService: context.read<AuthService>(),
+            syncSettings: SyncSettings(
+              baseUrl: context.read<SyncSettingsProvider>().serverUrl,
+            ),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => PomodoroProvider(
+            pauseBackgroundMusic: context
+                .read<BackgroundMusicProvider>()
+                .pauseBackgroundMusic,
+            resumeBackgroundMusic: context
+                .read<BackgroundMusicProvider>()
+                .resumeBackgroundMusic,
+            onFocusRecord: context.read<FocusRecordService>().addRecord,
+          ),
         ),
       ],
       child: Consumer<ThemeProvider>(

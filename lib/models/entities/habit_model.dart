@@ -17,6 +17,7 @@ class HabitEntity {
   final bool isActive;
   final DateTime createdAt;
   final DateTime? archivedAt;
+  final String? linkedTodoId;
 
   const HabitEntity({
     required this.id,
@@ -29,6 +30,7 @@ class HabitEntity {
     required this.isActive,
     required this.createdAt,
     this.archivedAt,
+    this.linkedTodoId,
   });
 
   /// 从数据库行转换
@@ -44,6 +46,7 @@ class HabitEntity {
       isActive: habit.isActive,
       createdAt: habit.createdAt,
       archivedAt: habit.archivedAt,
+      linkedTodoId: habit.linkedTodoId,
     );
   }
 
@@ -60,6 +63,7 @@ class HabitEntity {
       isActive: Value(isActive),
       createdAt: Value(createdAt),
       archivedAt: archivedAt != null ? Value(archivedAt!) : const Value.absent(),
+      linkedTodoId: linkedTodoId != null ? Value(linkedTodoId!) : const Value.absent(),
     );
   }
 
@@ -86,6 +90,7 @@ class HabitEntity {
     bool? isActive,
     DateTime? createdAt,
     DateTime? archivedAt,
+    String? linkedTodoId,
   }) {
     return HabitEntity(
       id: id ?? this.id,
@@ -98,6 +103,7 @@ class HabitEntity {
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       archivedAt: archivedAt ?? this.archivedAt,
+      linkedTodoId: linkedTodoId ?? this.linkedTodoId,
     );
   }
 }
