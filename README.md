@@ -79,8 +79,8 @@ cd backend
 pdm run pytest -q
 ```
 
-- `.github/workflows/ci.yaml`：push（main/dev）与 PR 时执行 Flutter 静态检查 + 测试 + 覆盖率门槛（50%，排除生成文件）+ 覆盖率归档，以及后端 pytest（配置、CORS、认证接口与 `/sync` 上传/鉴权/权限）；同时缓存 Flutter SDK、pub 依赖（按 `pubspec.lock` 哈希）以及后端 PDM/pip 下载缓存；
-- 发布工作流额外缓存各平台 pub 依赖，以及 Android 的 Gradle caches + wrapper（按 Gradle 配置与 lockfile 哈希）；
+- `.github/workflows/ci.yaml`：push（main/dev）与 PR 时执行 Flutter 静态检查 + 测试 + 覆盖率门槛（50%，排除生成文件）+ 覆盖率归档，以及后端 pytest（配置、CORS、认证接口与 `/sync` 上传/鉴权/权限）；Flutter SDK 与 pub 缓存由 `subosito/flutter-action` 的 `cache: true` 自动管理，后端额外用 `actions/cache` 缓存 PDM/pip 下载；
+- 发布工作流中 Android 额外缓存 Gradle caches + wrapper（按 Gradle 配置与 lockfile 哈希）；
 - `.github/workflows/release.yaml`、`deploy_pages.yaml`：使用 Flutter `3.50.3` 构建发布版本与 GitHub Pages；
 - 客户端已迁移到 `package:material_ui/material_ui.dart` / `package:cupertino_ui/cupertino_ui.dart`，`flutter analyze` 当前为 0 issue，CI 直接以严格模式作为门禁。
 
