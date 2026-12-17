@@ -1,17 +1,15 @@
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:todo_time_square/screens/statistics/statistics.dart';
 import 'stats_test_harness.dart';
 
 /// 跨平台（Windows/Linux）Skia 文字抗锯齿与模糊存在极少量像素差异；
 /// 允许不超过 2% 像素差异，同时仍能拦截布局/语义级别的视觉回归。
 class _TolerantGoldenFileComparator extends LocalFileComparator {
-  _TolerantGoldenFileComparator(super.testFile, {this.tolerance = 0.02});
+  _TolerantGoldenFileComparator(super.testFile);
 
-  final double tolerance;
+  static const double _tolerance = 0.02;
 
   @override
   Future<bool> compare(Uint8List imageBytes, Uri golden) async {
@@ -19,7 +17,7 @@ class _TolerantGoldenFileComparator extends LocalFileComparator {
       imageBytes,
       await getGoldenBytes(golden),
     );
-    if (result.passed || result.diffPercent <= tolerance) {
+    if (result.passed || result.diffPercent <= _tolerance) {
       result.dispose();
       return true;
     }
