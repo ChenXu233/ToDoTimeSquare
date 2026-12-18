@@ -6,6 +6,7 @@ import 'package:todo_time_square/screens/statistics/components/overview_card.dar
 import 'package:todo_time_square/screens/statistics/components/task_completion_card.dart';
 import 'package:todo_time_square/screens/statistics/components/task_ranking_list.dart';
 import 'package:todo_time_square/screens/statistics/components/weekly_chart.dart';
+import 'package:todo_time_square/widgets/glass/gradient_background.dart';
 import 'stats_test_harness.dart';
 
 Finder _trendBars() => find.byWidgetPredicate(
@@ -42,6 +43,18 @@ void main() {
       },
     );
   }
+
+  testWidgets('gradient background fills a tall viewport with short content', (
+    tester,
+  ) async {
+    await pumpStatsScreen(tester, size: const Size(1280, 1600));
+
+    expect(
+      tester.getRect(find.byType(GradientBackground)),
+      const Rect.fromLTWH(0, 0, 1280, 1600),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('chart range toggle reloads zero-filled 7/30 day data', (
     tester,
