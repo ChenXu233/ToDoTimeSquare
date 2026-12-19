@@ -872,7 +872,7 @@ class APPi18nZh extends APPi18n {
   String get trayExitApp => '退出应用';
 
   @override
-  String get dagView => 'DAG 依赖图';
+  String get dagView => 'DAG 图';
 
   @override
   String get ganttView => '甘特图';

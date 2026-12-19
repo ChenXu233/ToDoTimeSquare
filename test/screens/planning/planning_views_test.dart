@@ -194,4 +194,43 @@ void main() {
     expect(find.byType(DagGraphView), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('PlanScreen header fits a narrow phone viewport without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final db = AppDatabase(NativeDatabase.memory());
+    final provider = TodoProvider(
+      repository: TodoRepository(db),
+      tagRepository: TaskTagRepository(db),
+    );
+    addTearDown(() async {
+      provider.dispose();
+      await db.close();
+    });
+    await provider.initialized;
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: APPi18n.supportedLocales,
+          localizationsDelegates: APPi18n.localizationsDelegates,
+          theme: ThemeData(useMaterial3: true),
+          home: const PlanScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('DAG 图'), findsOneWidget);
+    expect(find.text('甘特图'), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-agent-action')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

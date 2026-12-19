@@ -879,7 +879,7 @@
   "taskPlanning": "任务规划",
   "trayShowWindow": "显示主窗口",
   "trayExitApp": "退出应用",
-  "dagView": "DAG 依赖图",
+  "dagView": "DAG 图",
   "ganttView": "甘特图",
   "noTasksForPlan": "暂无任务，先创建任务后再规划",
   "manageDependencies": "管理依赖",
