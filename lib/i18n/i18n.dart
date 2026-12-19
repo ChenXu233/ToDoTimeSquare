@@ -1786,6 +1786,108 @@ abstract class APPi18n {
   /// **'Quit App'**
   String get trayExitApp;
 
+  /// No description provided for @focusFloatingMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating Window Mode'**
+  String get focusFloatingMode;
+
+  /// No description provided for @focusFloatingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the current focus task and countdown visible in an always-on-top mini window, or in an in-app floating card where native windows are unavailable. Shows “No task bound” when no task is selected.'**
+  String get focusFloatingDescription;
+
+  /// No description provided for @focusFloatingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus Widget'**
+  String get focusFloatingTitle;
+
+  /// No description provided for @focusFloatingNoTask.
+  ///
+  /// In en, this message translates to:
+  /// **'No task bound'**
+  String get focusFloatingNoTask;
+
+  /// No description provided for @focusFloatingNoTaskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free focus · pick a task on the Pomodoro page'**
+  String get focusFloatingNoTaskHint;
+
+  /// No description provided for @focusFloatingStatusFocusing.
+  ///
+  /// In en, this message translates to:
+  /// **'Focusing'**
+  String get focusFloatingStatusFocusing;
+
+  /// No description provided for @focusFloatingStatusBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'On break'**
+  String get focusFloatingStatusBreak;
+
+  /// No description provided for @focusFloatingStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get focusFloatingStatusPaused;
+
+  /// No description provided for @focusFloatingStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to focus'**
+  String get focusFloatingStatusReady;
+
+  /// No description provided for @focusFloatingStatusFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Time\'s up'**
+  String get focusFloatingStatusFinished;
+
+  /// No description provided for @focusFloatingOpenPomodoro.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Pomodoro'**
+  String get focusFloatingOpenPomodoro;
+
+  /// No description provided for @focusFloatingShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show floating window'**
+  String get focusFloatingShow;
+
+  /// No description provided for @focusFloatingHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide floating window'**
+  String get focusFloatingHide;
+
+  /// No description provided for @focusFloatingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get focusFloatingStart;
+
+  /// No description provided for @focusFloatingPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get focusFloatingPause;
+
+  /// No description provided for @focusFloatingResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get focusFloatingResume;
+
+  /// No description provided for @focusFloatingStopPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop prompt'**
+  String get focusFloatingStopPrompt;
+
   /// No description provided for @dagView.
   ///
   /// In en, this message translates to:

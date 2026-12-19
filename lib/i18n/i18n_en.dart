@@ -888,6 +888,59 @@ class APPi18nEn extends APPi18n {
   String get trayExitApp => 'Quit App';
 
   @override
+  String get focusFloatingMode => 'Floating Window Mode';
+
+  @override
+  String get focusFloatingDescription =>
+      'Keep the current focus task and countdown visible in an always-on-top mini window, or in an in-app floating card where native windows are unavailable. Shows “No task bound” when no task is selected.';
+
+  @override
+  String get focusFloatingTitle => 'Focus Widget';
+
+  @override
+  String get focusFloatingNoTask => 'No task bound';
+
+  @override
+  String get focusFloatingNoTaskHint =>
+      'Free focus · pick a task on the Pomodoro page';
+
+  @override
+  String get focusFloatingStatusFocusing => 'Focusing';
+
+  @override
+  String get focusFloatingStatusBreak => 'On break';
+
+  @override
+  String get focusFloatingStatusPaused => 'Paused';
+
+  @override
+  String get focusFloatingStatusReady => 'Ready to focus';
+
+  @override
+  String get focusFloatingStatusFinished => 'Time\'s up';
+
+  @override
+  String get focusFloatingOpenPomodoro => 'Open Pomodoro';
+
+  @override
+  String get focusFloatingShow => 'Show floating window';
+
+  @override
+  String get focusFloatingHide => 'Hide floating window';
+
+  @override
+  String get focusFloatingStart => 'Start';
+
+  @override
+  String get focusFloatingPause => 'Pause';
+
+  @override
+  String get focusFloatingResume => 'Resume';
+
+  @override
+  String get focusFloatingStopPrompt => 'Stop prompt';
+
+  @override
   String get dagView => 'DAG';
 
   @override

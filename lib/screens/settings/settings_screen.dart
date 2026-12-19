@@ -12,6 +12,7 @@ import '../../providers/sync_settings_provider.dart';
 import '../../providers/ai_settings_provider.dart';
 import '../../services/ai_config.dart';
 import '../../services/desktop_background_service.dart';
+import '../../services/focus_floating_window_service.dart';
 import '../../services/sync_service.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/sync/conflict_resolve_dialog.dart';
@@ -76,6 +77,7 @@ class SettingsScreen extends StatelessWidget {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final pomodoroProvider = Provider.of<PomodoroProvider>(context);
     final desktopService = Provider.of<DesktopBackgroundService>(context);
+    final floatingService = Provider.of<FocusFloatingWindowService>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -298,6 +300,21 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 20),
+                  GlassContainer(
+                    color: isDark ? Colors.black : Colors.white,
+                    opacity: 0.1,
+                    child: SwitchListTile(
+                      key: const ValueKey('settings-focus-floating-switch'),
+                      secondary: const ConsistentIcon(
+                        Icons.picture_in_picture_alt_outlined,
+                      ),
+                      title: Text(i18n.focusFloatingMode),
+                      subtitle: Text(i18n.focusFloatingDescription),
+                      value: floatingService.enabled,
+                      onChanged: (value) => floatingService.setEnabled(value),
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   //cache settings
                   GlassContainer(
@@ -1192,6 +1209,9 @@ class SettingsScreen extends StatelessWidget {
                                       final desktopService =
                                           Provider.of<DesktopBackgroundService>(navigatorContext,
                                               listen: false);
+                                      final resetFloatingService =
+                                          Provider.of<FocusFloatingWindowService>(navigatorContext,
+                                              listen: false);
 
                                       // Reset theme
                                       await themeProvider.setThemeMode(ThemeMode.system);
@@ -1206,6 +1226,7 @@ class SettingsScreen extends StatelessWidget {
                                             PomodoroPromptMode.systemNotification,
                                       );
                                       await desktopService.setEnabled(true);
+                                      await resetFloatingService.setEnabled(false);
 
                                       // Reset sync
                                       await syncProvider.resetSyncSettings();
