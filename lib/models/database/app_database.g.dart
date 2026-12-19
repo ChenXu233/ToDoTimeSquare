@@ -3300,6 +3300,326 @@ class TaskTagRelationsCompanion extends UpdateCompanion<TaskTagRelation> {
   }
 }
 
+class $TaskDependenciesTable extends TaskDependencies
+    with TableInfo<$TaskDependenciesTable, TaskDependency> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaskDependenciesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _todoIdMeta = const VerificationMeta('todoId');
+  @override
+  late final GeneratedColumn<String> todoId = GeneratedColumn<String>(
+    'todo_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dependsOnTodoIdMeta = const VerificationMeta(
+    'dependsOnTodoId',
+  );
+  @override
+  late final GeneratedColumn<String> dependsOnTodoId = GeneratedColumn<String>(
+    'depends_on_todo_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    todoId,
+    dependsOnTodoId,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'task_dependencies';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TaskDependency> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('todo_id')) {
+      context.handle(
+        _todoIdMeta,
+        todoId.isAcceptableOrUnknown(data['todo_id']!, _todoIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_todoIdMeta);
+    }
+    if (data.containsKey('depends_on_todo_id')) {
+      context.handle(
+        _dependsOnTodoIdMeta,
+        dependsOnTodoId.isAcceptableOrUnknown(
+          data['depends_on_todo_id']!,
+          _dependsOnTodoIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dependsOnTodoIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {todoId, dependsOnTodoId};
+  @override
+  TaskDependency map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaskDependency(
+      todoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}todo_id'],
+      )!,
+      dependsOnTodoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}depends_on_todo_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TaskDependenciesTable createAlias(String alias) {
+    return $TaskDependenciesTable(attachedDatabase, alias);
+  }
+}
+
+class TaskDependency extends DataClass implements Insertable<TaskDependency> {
+  final String todoId;
+  final String dependsOnTodoId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const TaskDependency({
+    required this.todoId,
+    required this.dependsOnTodoId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['todo_id'] = Variable<String>(todoId);
+    map['depends_on_todo_id'] = Variable<String>(dependsOnTodoId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  TaskDependenciesCompanion toCompanion(bool nullToAbsent) {
+    return TaskDependenciesCompanion(
+      todoId: Value(todoId),
+      dependsOnTodoId: Value(dependsOnTodoId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory TaskDependency.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaskDependency(
+      todoId: serializer.fromJson<String>(json['todoId']),
+      dependsOnTodoId: serializer.fromJson<String>(json['dependsOnTodoId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'todoId': serializer.toJson<String>(todoId),
+      'dependsOnTodoId': serializer.toJson<String>(dependsOnTodoId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  TaskDependency copyWith({
+    String? todoId,
+    String? dependsOnTodoId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => TaskDependency(
+    todoId: todoId ?? this.todoId,
+    dependsOnTodoId: dependsOnTodoId ?? this.dependsOnTodoId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  TaskDependency copyWithCompanion(TaskDependenciesCompanion data) {
+    return TaskDependency(
+      todoId: data.todoId.present ? data.todoId.value : this.todoId,
+      dependsOnTodoId: data.dependsOnTodoId.present
+          ? data.dependsOnTodoId.value
+          : this.dependsOnTodoId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskDependency(')
+          ..write('todoId: $todoId, ')
+          ..write('dependsOnTodoId: $dependsOnTodoId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(todoId, dependsOnTodoId, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaskDependency &&
+          other.todoId == this.todoId &&
+          other.dependsOnTodoId == this.dependsOnTodoId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class TaskDependenciesCompanion extends UpdateCompanion<TaskDependency> {
+  final Value<String> todoId;
+  final Value<String> dependsOnTodoId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const TaskDependenciesCompanion({
+    this.todoId = const Value.absent(),
+    this.dependsOnTodoId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TaskDependenciesCompanion.insert({
+    required String todoId,
+    required String dependsOnTodoId,
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : todoId = Value(todoId),
+       dependsOnTodoId = Value(dependsOnTodoId);
+  static Insertable<TaskDependency> custom({
+    Expression<String>? todoId,
+    Expression<String>? dependsOnTodoId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (todoId != null) 'todo_id': todoId,
+      if (dependsOnTodoId != null) 'depends_on_todo_id': dependsOnTodoId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TaskDependenciesCompanion copyWith({
+    Value<String>? todoId,
+    Value<String>? dependsOnTodoId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return TaskDependenciesCompanion(
+      todoId: todoId ?? this.todoId,
+      dependsOnTodoId: dependsOnTodoId ?? this.dependsOnTodoId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (todoId.present) {
+      map['todo_id'] = Variable<String>(todoId.value);
+    }
+    if (dependsOnTodoId.present) {
+      map['depends_on_todo_id'] = Variable<String>(dependsOnTodoId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskDependenciesCompanion(')
+          ..write('todoId: $todoId, ')
+          ..write('dependsOnTodoId: $dependsOnTodoId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SyncMetadataTableTable extends SyncMetadataTable
     with TableInfo<$SyncMetadataTableTable, SyncMetadataTableData> {
   @override
@@ -3682,6 +4002,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TaskTagRelationsTable taskTagRelations = $TaskTagRelationsTable(
     this,
   );
+  late final $TaskDependenciesTable taskDependencies = $TaskDependenciesTable(
+    this,
+  );
   late final $SyncMetadataTableTable syncMetadataTable =
       $SyncMetadataTableTable(this);
   late final Index todosParentIdIdx = Index(
@@ -3760,6 +4083,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'task_tag_relations_tag_id_idx',
     'CREATE INDEX task_tag_relations_tag_id_idx ON task_tag_relations (tag_id)',
   );
+  late final Index taskDependenciesTodoIdIdx = Index(
+    'task_dependencies_todo_id_idx',
+    'CREATE INDEX task_dependencies_todo_id_idx ON task_dependencies (todo_id)',
+  );
+  late final Index taskDependenciesDependsOnIdIdx = Index(
+    'task_dependencies_depends_on_id_idx',
+    'CREATE INDEX task_dependencies_depends_on_id_idx ON task_dependencies (depends_on_todo_id)',
+  );
   late final Index syncMetadataSyncStatusIdx = Index(
     'sync_metadata_sync_status_idx',
     'CREATE INDEX sync_metadata_sync_status_idx ON sync_metadata_table (sync_status)',
@@ -3783,6 +4114,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     habitLogs,
     taskTags,
     taskTagRelations,
+    taskDependencies,
     syncMetadataTable,
     todosParentIdIdx,
     todosIsCompletedIdx,
@@ -3803,6 +4135,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     taskTagsTypeIdx,
     taskTagRelationsTodoIdIdx,
     taskTagRelationsTagIdIdx,
+    taskDependenciesTodoIdIdx,
+    taskDependenciesDependsOnIdIdx,
     syncMetadataSyncStatusIdx,
     syncMetadataUpdatedAtIdx,
     syncMetadataEntityTypeIdx,
@@ -5442,6 +5776,195 @@ typedef $$TaskTagRelationsTableProcessedTableManager =
       TaskTagRelation,
       PrefetchHooks Function()
     >;
+typedef $$TaskDependenciesTableCreateCompanionBuilder =
+    TaskDependenciesCompanion Function({
+      required String todoId,
+      required String dependsOnTodoId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$TaskDependenciesTableUpdateCompanionBuilder =
+    TaskDependenciesCompanion Function({
+      Value<String> todoId,
+      Value<String> dependsOnTodoId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$TaskDependenciesTableFilterComposer
+    extends Composer<_$AppDatabase, $TaskDependenciesTable> {
+  $$TaskDependenciesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get todoId => $composableBuilder(
+    column: $table.todoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dependsOnTodoId => $composableBuilder(
+    column: $table.dependsOnTodoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TaskDependenciesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TaskDependenciesTable> {
+  $$TaskDependenciesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get todoId => $composableBuilder(
+    column: $table.todoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dependsOnTodoId => $composableBuilder(
+    column: $table.dependsOnTodoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TaskDependenciesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TaskDependenciesTable> {
+  $$TaskDependenciesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get todoId =>
+      $composableBuilder(column: $table.todoId, builder: (column) => column);
+
+  GeneratedColumn<String> get dependsOnTodoId => $composableBuilder(
+    column: $table.dependsOnTodoId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$TaskDependenciesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TaskDependenciesTable,
+          TaskDependency,
+          $$TaskDependenciesTableFilterComposer,
+          $$TaskDependenciesTableOrderingComposer,
+          $$TaskDependenciesTableAnnotationComposer,
+          $$TaskDependenciesTableCreateCompanionBuilder,
+          $$TaskDependenciesTableUpdateCompanionBuilder,
+          (
+            TaskDependency,
+            BaseReferences<
+              _$AppDatabase,
+              $TaskDependenciesTable,
+              TaskDependency
+            >,
+          ),
+          TaskDependency,
+          PrefetchHooks Function()
+        > {
+  $$TaskDependenciesTableTableManager(
+    _$AppDatabase db,
+    $TaskDependenciesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaskDependenciesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaskDependenciesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaskDependenciesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> todoId = const Value.absent(),
+                Value<String> dependsOnTodoId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TaskDependenciesCompanion(
+                todoId: todoId,
+                dependsOnTodoId: dependsOnTodoId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String todoId,
+                required String dependsOnTodoId,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TaskDependenciesCompanion.insert(
+                todoId: todoId,
+                dependsOnTodoId: dependsOnTodoId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TaskDependenciesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TaskDependenciesTable,
+      TaskDependency,
+      $$TaskDependenciesTableFilterComposer,
+      $$TaskDependenciesTableOrderingComposer,
+      $$TaskDependenciesTableAnnotationComposer,
+      $$TaskDependenciesTableCreateCompanionBuilder,
+      $$TaskDependenciesTableUpdateCompanionBuilder,
+      (
+        TaskDependency,
+        BaseReferences<_$AppDatabase, $TaskDependenciesTable, TaskDependency>,
+      ),
+      TaskDependency,
+      PrefetchHooks Function()
+    >;
 typedef $$SyncMetadataTableTableCreateCompanionBuilder =
     SyncMetadataTableCompanion Function({
       required String entityType,
@@ -5675,6 +6198,8 @@ class $AppDatabaseManager {
       $$TaskTagsTableTableManager(_db, _db.taskTags);
   $$TaskTagRelationsTableTableManager get taskTagRelations =>
       $$TaskTagRelationsTableTableManager(_db, _db.taskTagRelations);
+  $$TaskDependenciesTableTableManager get taskDependencies =>
+      $$TaskDependenciesTableTableManager(_db, _db.taskDependencies);
   $$SyncMetadataTableTableTableManager get syncMetadataTable =>
       $$SyncMetadataTableTableTableManager(_db, _db.syncMetadataTable);
 }

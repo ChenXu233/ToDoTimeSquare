@@ -57,7 +57,7 @@ class ClaudeProvider implements AIProvider {
         },
         body: jsonEncode({
           'model': ClaudeConfig.model,
-          'max_tokens': 1024,
+          'max_tokens': 2048,
           'messages': [
             {
               'role': 'user',
@@ -104,7 +104,7 @@ class ClaudeProvider implements AIProvider {
         },
         body: jsonEncode({
           'model': ClaudeConfig.model,
-          'max_tokens': 1024,
+          'max_tokens': 2048,
           'messages': [
             {
               'role': 'user',

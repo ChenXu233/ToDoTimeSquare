@@ -12,6 +12,7 @@ import 'todo_drag_target.dart';
 import '../../../widgets/glass/glass_popup_menu.dart';
 import '../../../widgets/glass/glass_container.dart';
 import '../../statistics/components/habit_form_dialog.dart';
+import '../../planning/components/task_agent_dialog.dart';
 
 class TodoListWidget extends StatefulWidget {
   final bool isCompact;
@@ -126,6 +127,25 @@ class _TodoListWidgetState extends State<TodoListWidget>
               ],
             ),
           ),
+        if (!todo.isCompleted)
+          GlassPopupMenuItem(
+            value: 'ai',
+            child: Row(
+              children: [
+                Icon(
+                  Icons.auto_awesome,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  i18n.aiBreakdown,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
         GlassPopupMenuItem(
           value: 'edit',
           child: Row(
@@ -159,6 +179,8 @@ class _TodoListWidgetState extends State<TodoListWidget>
       if (!context.mounted) return;
       if (value == 'start') {
         context.go('/pomodoro', extra: todo);
+      } else if (value == 'ai') {
+        showTaskAgentDialog(context, initialTask: todo);
       } else if (value == 'edit') {
         _showAddTodoModal(context, todo: todo);
       } else if (value == 'delete') {

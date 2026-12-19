@@ -7,6 +7,7 @@ import '../screens/settings/settings_screen.dart';
 import '../screens/settings/tag_management_screen.dart';
 import '../screens/todo/todo_list_screen.dart';
 import '../screens/statistics/statistics.dart';
+import '../screens/planning/plan_screen.dart';
 
 // 创建路由配置
 final GoRouter appRouter = GoRouter(
@@ -49,6 +50,16 @@ final GoRouter appRouter = GoRouter(
           path: 'statistics',
           builder: (BuildContext context, GoRouterState state) {
             return const StatisticsScreen();
+          },
+        ),
+        GoRoute(
+          path: 'plan',
+          builder: (BuildContext context, GoRouterState state) {
+            final extra = state.extra;
+            if (extra is PlanningViewMode) {
+              return PlanScreen(initialMode: extra);
+            }
+            return const PlanScreen();
           },
         ),
       ],

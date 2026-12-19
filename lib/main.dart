@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +28,8 @@ import 'services/auth_service.dart';
 import 'services/focus_record_service.dart';
 import 'widgets/window/window_title_bar.dart';
 import 'services/notification_service.dart';
+import 'services/desktop_background_service.dart';
+import 'widgets/forced_stop_prompt.dart';
 import 'models/database/database_initializer.dart'; // 导入数据库初始化
 
 // Global key used to show SnackBars from main when services fail to initialize.
@@ -58,6 +61,7 @@ void main() async {
       win.alignment = Alignment.center;
       win.title = "Todo Time Square";
       win.show();
+      unawaited(DesktopBackgroundService.instance.initialize());
     });
   }
 
@@ -113,6 +117,9 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => TagProvider()),
         ChangeNotifierProvider(create: (_) => SyncSettingsProvider()),
         ChangeNotifierProvider(create: (_) => AISettingsProvider()),
+        ChangeNotifierProvider.value(
+          value: DesktopBackgroundService.instance,
+        ),
         Provider(create: (_) => FocusRecordService()),
         ChangeNotifierProvider(
           create: (context) => SyncService(
@@ -169,20 +176,29 @@ class MyApp extends StatelessWidget {
             themeMode: themeProvider.themeMode,
             routerConfig: appRouter, // 使用路由配置
             builder: (context, child) {
+              final i18n = APPi18n.of(context);
+              if (i18n != null) {
+                DesktopBackgroundService.instance.updateLabels(
+                  showWindow: i18n.trayShowWindow,
+                  exitApp: i18n.trayExitApp,
+                  tooltip: i18n.appTitle,
+                );
+              }
+              Widget content = child ?? const SizedBox.shrink();
               final isDesktop = _isDesktopPlatform();
               final isTestEnv = _isTestEnvironment();
               if (isDesktop && !isTestEnv) {
                 final isDark = Theme.of(context).brightness == Brightness.dark;
-                return Scaffold(
+                content = Scaffold(
                   body: Column(
                     children: [
                       WindowTitleBar(isDark: isDark),
-                      Expanded(child: child!),
+                      Expanded(child: content),
                     ],
                   ),
                 );
               }
-              return child ?? const SizedBox.shrink();
+              return ForcedStopPromptHost(child: content);
             },
           );
         },

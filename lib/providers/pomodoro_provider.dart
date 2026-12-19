@@ -10,6 +10,9 @@ enum PomodoroStatus { focus, shortBreak }
 
 enum PomodoroReminderMode { none, notification, alarm, all }
 
+/// 计时结束时的提示方式：系统通知，或要求用户确认的强制停止提示。
+enum PomodoroPromptMode { systemNotification, forceStop }
+
 class PomodoroProvider extends ChangeNotifier {
   int _focusDuration = 25 * 60;
   int _shortBreakDuration = 5 * 60;
@@ -24,6 +27,9 @@ class PomodoroProvider extends ChangeNotifier {
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   PomodoroReminderMode _reminderMode = PomodoroReminderMode.none;
+  PomodoroPromptMode _promptMode = PomodoroPromptMode.systemNotification;
+  bool _forcedStopPromptPending = false;
+  final bool _enablePlatformEffects;
   bool _autoPlayBackgroundMusic = false;
 
   int get remainingSeconds => _remainingSeconds;
@@ -31,6 +37,8 @@ class PomodoroProvider extends ChangeNotifier {
   bool get isRunning => _isRunning;
   bool get isRinging => _isRinging;
   PomodoroReminderMode get reminderMode => _reminderMode;
+  PomodoroPromptMode get promptMode => _promptMode;
+  bool get forcedStopPromptPending => _forcedStopPromptPending;
 
   int get focusDuration => _focusDuration;
   int get shortBreakDuration => _shortBreakDuration;
@@ -50,9 +58,11 @@ class PomodoroProvider extends ChangeNotifier {
     Future<void> Function()? pauseBackgroundMusic,
     Future<void> Function()? resumeBackgroundMusic,
     Future<void> Function(FocusRecordModel)? onFocusRecord,
+    bool enablePlatformEffects = true,
   }) : _pauseBackgroundMusic = pauseBackgroundMusic ?? _noop,
        _resumeBackgroundMusic = resumeBackgroundMusic ?? _noop,
-       _recordFocus = onFocusRecord ?? _noopRecord {
+       _recordFocus = onFocusRecord ?? _noopRecord,
+       _enablePlatformEffects = enablePlatformEffects {
     _loadSettings();
   }
 
@@ -74,6 +84,13 @@ class PomodoroProvider extends ChangeNotifier {
         reminderModeIndex >= 0 &&
         reminderModeIndex < PomodoroReminderMode.values.length) {
       _reminderMode = PomodoroReminderMode.values[reminderModeIndex];
+    }
+
+    final promptModeIndex = prefs.getInt('pomodoro_prompt_mode');
+    if (promptModeIndex != null &&
+        promptModeIndex >= 0 &&
+        promptModeIndex < PomodoroPromptMode.values.length) {
+      _promptMode = PomodoroPromptMode.values[promptModeIndex];
     }
 
     _autoPlayBackgroundMusic =
@@ -173,6 +190,7 @@ class PomodoroProvider extends ChangeNotifier {
     int? focus,
     int? shortBreak,
     PomodoroReminderMode? reminderMode,
+    PomodoroPromptMode? promptMode,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     if (focus != null) {
@@ -189,6 +207,15 @@ class PomodoroProvider extends ChangeNotifier {
       if (reminderMode != PomodoroReminderMode.none) {
         await NotificationService().requestPermissions();
       }
+    }
+    if (promptMode != null) {
+      _promptMode = promptMode;
+      await prefs.setInt('pomodoro_prompt_mode', promptMode.index);
+      if (promptMode == PomodoroPromptMode.systemNotification &&
+          _enablePlatformEffects) {
+        await NotificationService().requestPermissions();
+      }
+      notifyListeners();
     }
     // Note: resetTimer requires context, should be called explicitly from UI
   }
@@ -267,15 +294,16 @@ class PomodoroProvider extends ChangeNotifier {
           );
         }
 
-        // 计时结束时弹出系统原生 heads-up 通知
-        if (_reminderMode == PomodoroReminderMode.notification ||
-            _reminderMode == PomodoroReminderMode.all) {
-          NotificationService().showHeadsUpNotification(
-            id: 1,
-            title: _status == PomodoroStatus.focus ? '专注结束' : '休息结束',
-            body: _status == PomodoroStatus.focus ? '该休息了！' : '该专注了！',
-            ongoing: true,
-          );
+        if (_promptMode == PomodoroPromptMode.forceStop) {
+          // 强制停止提示：由应用根部的全屏遮罩拦截，直到用户确认。
+          _forcedStopPromptPending = true;
+          notifyListeners();
+        } else {
+          // Android/iOS 由开始计时时预约的系统通知负责（应用可能被挂起）；
+          // 桌面端托盘中计时器仍在运行，结束时直接发送系统通知。
+          if (kIsWeb || !Platform.isAndroid && !Platform.isIOS) {
+            _showCompletionSystemNotification();
+          }
         }
         _startAlarm();
       }
@@ -286,6 +314,7 @@ class PomodoroProvider extends ChangeNotifier {
     _timer?.cancel();
     _timer = null;
     _isRunning = false;
+    _forcedStopPromptPending = false;
     _targetTime = null;
     _saveState();
     _cancelNotification();
@@ -306,6 +335,7 @@ class PomodoroProvider extends ChangeNotifier {
       _isRinging = false;
       _audioPlayer.stop();
     }
+    _forcedStopPromptPending = false;
 
     _status = PomodoroStatus.focus;
     _remainingSeconds = _focusDuration;
@@ -329,6 +359,7 @@ class PomodoroProvider extends ChangeNotifier {
       _isRinging = false;
       _audioPlayer.stop();
     }
+    _forcedStopPromptPending = false;
 
     _status = PomodoroStatus.focus;
     _remainingSeconds = _focusDuration;
@@ -374,6 +405,7 @@ class PomodoroProvider extends ChangeNotifier {
   Future<void> _startAlarm() async {
     _isRinging = true;
     notifyListeners();
+    if (!_enablePlatformEffects) return;
     // stop background music (if any) when alarm starts
     await _pauseBackgroundMusic();
     try {
@@ -425,11 +457,26 @@ class PomodoroProvider extends ChangeNotifier {
   void stopAlarm() {
     if (_isRinging) {
       _isRinging = false;
+      _forcedStopPromptPending = false;
       _audioPlayer.stop();
       _cancelNotification();
       _switchNextStatus();
       startTimer(); // Auto start next phase
       // startTimer will resume background music if set
+      notifyListeners();
+    } else if (_forcedStopPromptPending) {
+      _forcedStopPromptPending = false;
+      notifyListeners();
+    }
+  }
+
+  /// 确认并关闭强制停止提示：停止闹铃并进入下一阶段（与停止闹铃行为一致）。
+  Future<void> acknowledgeForcedStopPrompt() async {
+    if (!_forcedStopPromptPending) return;
+    _forcedStopPromptPending = false;
+    if (_isRinging) {
+      stopAlarm();
+    } else {
       notifyListeners();
     }
   }
@@ -446,7 +493,13 @@ class PomodoroProvider extends ChangeNotifier {
 
   void _scheduleNotification() {
     if (_targetTime == null) return;
-    if (_reminderMode == PomodoroReminderMode.none) return;
+    if (_reminderMode == PomodoroReminderMode.none &&
+        _promptMode != PomodoroPromptMode.systemNotification) {
+      return;
+    }
+    if (_promptMode == PomodoroPromptMode.forceStop) return;
+    if (!_enablePlatformEffects) return;
+    if (kIsWeb || !Platform.isAndroid && !Platform.isIOS) return;
 
     bool useAlarm =
         _reminderMode == PomodoroReminderMode.alarm ||
@@ -466,7 +519,28 @@ class PomodoroProvider extends ChangeNotifier {
   }
 
   void _cancelNotification() {
+    if (!_enablePlatformEffects) return;
     NotificationService().cancel(0);
+  }
+
+  void _showCompletionSystemNotification() {
+    if (!_enablePlatformEffects || kIsWeb) return;
+    final locale = PlatformDispatcher.instance.locale;
+    final isZh = locale.languageCode == 'zh';
+    final focusEnded = _status == PomodoroStatus.focus;
+    final title = isZh
+        ? (focusEnded ? '专注结束' : '休息结束')
+        : (focusEnded ? 'Focus finished' : 'Break finished');
+    final body = isZh
+        ? (focusEnded ? '该休息了！' : '该专注了！')
+        : (focusEnded ? 'Time to take a break!' : 'Time to focus!');
+    unawaited(
+      NotificationService()
+          .showHeadsUpNotification(id: 1, title: title, body: body, ongoing: true)
+          .catchError((Object e) {
+            debugPrint('Completion notification failed: $e');
+          }),
+    );
   }
 
   @override

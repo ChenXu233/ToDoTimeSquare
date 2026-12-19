@@ -10,6 +10,8 @@ import '../../providers/background_music_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/sync_settings_provider.dart';
 import '../../providers/ai_settings_provider.dart';
+import '../../services/ai_config.dart';
+import '../../services/desktop_background_service.dart';
 import '../../services/sync_service.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/sync/conflict_resolve_dialog.dart';
@@ -28,53 +30,44 @@ import 'login_screen.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static Future<void> _showApiKeyDialog(BuildContext context, AISettingsProvider aiProvider) async {
-    final controller = TextEditingController(text: aiProvider.apiKey);
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return showDialog(
+  static Future<String?> _showAIConfigTextDialog(
+    BuildContext context, {
+    required String title,
+    required String initialValue,
+    String? hintText,
+    bool obscureText = false,
+  }) async {
+    final i18n = APPi18n.of(context)!;
+    final controller = TextEditingController(text: initialValue);
+    final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Claude API Key'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '用于 AI 任务分析和优化功能',
-              style: TextStyle(
-                color: colorScheme.onSurface.withAlpha(((0.6) * 255).round()),
-                fontSize: 12,
-              ),
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          obscureText: obscureText,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: hintText,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              obscureText: true,
-              decoration: InputDecoration(
-                hintText: 'sk-ant-api...',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: Text(i18n.cancel),
           ),
           FilledButton(
-            onPressed: () async {
-              await aiProvider.setApiKey(controller.text.trim());
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: const Text('保存'),
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(i18n.save),
           ),
         ],
       ),
     );
+    controller.dispose();
+    return result;
   }
 
   @override
@@ -82,6 +75,7 @@ class SettingsScreen extends StatelessWidget {
     final i18n = APPi18n.of(context)!;
     final themeProvider = Provider.of<ThemeProvider>(context);
     final pomodoroProvider = Provider.of<PomodoroProvider>(context);
+    final desktopService = Provider.of<DesktopBackgroundService>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -290,6 +284,20 @@ class SettingsScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (desktopService.supportsBackground) ...[
+                    const SizedBox(height: 20),
+                    GlassContainer(
+                      color: isDark ? Colors.black : Colors.white,
+                      opacity: 0.1,
+                      child: SwitchListTile(
+                        secondary: const ConsistentIcon(Icons.desktop_windows),
+                        title: Text(i18n.runInBackground),
+                        subtitle: Text(i18n.runInBackgroundDescription),
+                        value: desktopService.enabled,
+                        onChanged: (value) => desktopService.setEnabled(value),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   //cache settings
                   GlassContainer(
@@ -579,6 +587,59 @@ class SettingsScreen extends StatelessWidget {
                             context,
                           ).dividerColor.withAlpha(((0.1) * 255).round()),
                         ),
+                        // 结束提示方式：系统通知 / 强制停止提示
+                        ListTile(
+                          leading: ConsistentIcon(Icons.notification_add_outlined),
+                          title: Text(i18n.completionPromptMode),
+                          trailing: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 190),
+                            child: GlassDropdownFormField<PomodoroPromptMode>(
+                              items: [
+                                DropdownMenuItem(
+                                  value: PomodoroPromptMode.systemNotification,
+                                  child: Text(i18n.promptSystemNotification),
+                                ),
+                                DropdownMenuItem(
+                                  value: PomodoroPromptMode.forceStop,
+                                  child: Text(i18n.promptForcedStop),
+                                ),
+                              ],
+                              value: pomodoroProvider.promptMode,
+                              onChanged: (PomodoroPromptMode? newValue) {
+                                if (newValue != null) {
+                                  pomodoroProvider.updateSettings(
+                                    promptMode: newValue,
+                                  );
+                                }
+                              },
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                isDense: true,
+                                enabledBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(
+                                    color:
+                                        (isDark ? Colors.white : Colors.black)
+                                            .withAlpha(((0.3) * 255).round()),
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              icon: const Icon(Icons.arrow_drop_down),
+                              dropdownColor: isDark
+                                  ? AppColors.darkSurface
+                                  : Colors.white,
+                            ),
+                          ),
+                        ),
+                        Divider(
+                          color: Theme.of(
+                            context,
+                          ).dividerColor.withAlpha(((0.1) * 255).round()),
+                        ),
                         ListTile(
                           leading: ConsistentIcon(Icons.music_note),
                           title: Text(i18n.autoPlayBackgroundMusic),
@@ -633,7 +694,14 @@ class SettingsScreen extends StatelessWidget {
                   // AI Settings Section
                   Consumer<AISettingsProvider>(
                     builder: (context, aiProvider, child) {
-                      final isDark = Theme.of(context).brightness == Brightness.dark;
+                      final isDark =
+                          Theme.of(context).brightness == Brightness.dark;
+                      final scheme = Theme.of(context).colorScheme;
+                      final maskedKey = aiProvider.hasApiKey
+                          ? (aiProvider.apiKey.length > 8
+                                ? '${aiProvider.apiKey.substring(0, 8)}...'
+                                : '${aiProvider.apiKey}...')
+                          : i18n.aiNotConfigured;
 
                       return GlassContainer(
                         color: isDark ? Colors.black : Colors.white,
@@ -648,23 +716,79 @@ class SettingsScreen extends StatelessWidget {
                                   ConsistentIcon(Icons.auto_awesome),
                                   const SizedBox(width: 12),
                                   Text(
-                                    'AI 设置',
-                                    style: Theme.of(context).textTheme.titleMedium,
+                                    i18n.aiSettingsTitle,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
                                   ),
                                 ],
                               ),
                             ),
                             Divider(
-                              color: Theme.of(context).dividerColor.withAlpha(((0.1) * 255).round()),
+                              color: Theme.of(context)
+                                  .dividerColor
+                                  .withAlpha(((0.1) * 255).round()),
                             ),
                             ListTile(
-                              leading: ConsistentIcon(Icons.key),
-                              title: const Text('Claude API Key'),
-                              subtitle: Text(
-                                aiProvider.hasApiKey
-                                    ? '${aiProvider.apiKey.substring(0, 8)}...'
-                                    : '未配置',
+                              leading: const ConsistentIcon(Icons.hub_outlined),
+                              title: Text(i18n.aiProviderLabel),
+                              trailing: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 190,
+                                ),
+                                child: GlassDropdownFormField<AIProviderKind>(
+                                  items: [
+                                    DropdownMenuItem(
+                                      value: AIProviderKind.claude,
+                                      child: Text(i18n.aiProviderClaude),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: AIProviderKind.openAICompatible,
+                                      child: Text(i18n.aiProviderOpenAI),
+                                    ),
+                                  ],
+                                  value: aiProvider.providerKind,
+                                  onChanged: (AIProviderKind? newValue) async {
+                                    if (newValue != null) {
+                                      await aiProvider.setProviderKind(newValue);
+                                    }
+                                  },
+                                  decoration: InputDecoration(
+                                    border: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 12,
+                                    ),
+                                    isDense: true,
+                                    enabledBorder: OutlineInputBorder(
+                                      borderSide: BorderSide(
+                                        color:
+                                            (isDark
+                                                    ? Colors.white
+                                                    : Colors.black)
+                                                .withAlpha(
+                                                  ((0.3) * 255).round(),
+                                                ),
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.arrow_drop_down),
+                                  dropdownColor: isDark
+                                      ? AppColors.darkSurface
+                                      : Colors.white,
+                                ),
                               ),
+                            ),
+                            Divider(
+                              color: Theme.of(context)
+                                  .dividerColor
+                                  .withAlpha(((0.1) * 255).round()),
+                            ),
+                            ListTile(
+                              leading: const ConsistentIcon(Icons.key),
+                              title: Text(i18n.aiApiKey),
+                              subtitle: Text(maskedKey),
                               trailing: Icon(
                                 aiProvider.hasApiKey
                                     ? Icons.check_circle
@@ -673,7 +797,87 @@ class SettingsScreen extends StatelessWidget {
                                     ? Colors.green[400]
                                     : Colors.orange[400],
                               ),
-                              onTap: () => _showApiKeyDialog(context, aiProvider),
+                              onTap: () async {
+                                final value =
+                                    await _showAIConfigTextDialog(
+                                      context,
+                                      title: i18n.aiApiKey,
+                                      initialValue: aiProvider.apiKey,
+                                      hintText: 'sk-...',
+                                      obscureText: true,
+                                    );
+                                if (value != null) {
+                                  await aiProvider.setApiKey(value);
+                                }
+                              },
+                            ),
+                            Divider(
+                              color: Theme.of(context)
+                                  .dividerColor
+                                  .withAlpha(((0.1) * 255).round()),
+                            ),
+                            ListTile(
+                              leading: const ConsistentIcon(Icons.link),
+                              title: Text(i18n.aiBaseUrl),
+                              subtitle: Text(
+                                aiProvider.baseUrl,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              onTap: () async {
+                                final value =
+                                    await _showAIConfigTextDialog(
+                                      context,
+                                      title: i18n.aiBaseUrl,
+                                      initialValue: aiProvider.baseUrl,
+                                      hintText:
+                                          AIConfig.defaultBaseUrlFor(
+                                            aiProvider.providerKind,
+                                          ),
+                                    );
+                                if (value != null) {
+                                  await aiProvider.setBaseUrl(value);
+                                }
+                              },
+                            ),
+                            Divider(
+                              color: Theme.of(context)
+                                  .dividerColor
+                                  .withAlpha(((0.1) * 255).round()),
+                            ),
+                            ListTile(
+                              leading: const ConsistentIcon(Icons.memory),
+                              title: Text(i18n.aiModel),
+                              subtitle: Text(
+                                aiProvider.model,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              onTap: () async {
+                                final value =
+                                    await _showAIConfigTextDialog(
+                                      context,
+                                      title: i18n.aiModel,
+                                      initialValue: aiProvider.model,
+                                      hintText:
+                                          AIConfig.defaultModelFor(
+                                            aiProvider.providerKind,
+                                          ),
+                                    );
+                                if (value != null) {
+                                  await aiProvider.setModel(value);
+                                }
+                              },
                             ),
                           ],
                         ),
@@ -985,6 +1189,9 @@ class SettingsScreen extends StatelessWidget {
                                       final syncProvider =
                                           Provider.of<SyncSettingsProvider>(navigatorContext,
                                               listen: false);
+                                      final desktopService =
+                                          Provider.of<DesktopBackgroundService>(navigatorContext,
+                                              listen: false);
 
                                       // Reset theme
                                       await themeProvider.setThemeMode(ThemeMode.system);
@@ -994,7 +1201,11 @@ class SettingsScreen extends StatelessWidget {
                                       pomodoroProvider.updateSettings(
                                         focus: 25 * 60,
                                         shortBreak: 5 * 60,
+                                        reminderMode: PomodoroReminderMode.none,
+                                        promptMode:
+                                            PomodoroPromptMode.systemNotification,
                                       );
+                                      await desktopService.setEnabled(true);
 
                                       // Reset sync
                                       await syncProvider.resetSyncSettings();
@@ -1135,5 +1346,3 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 }
-
-

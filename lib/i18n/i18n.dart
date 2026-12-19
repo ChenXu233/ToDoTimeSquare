@@ -1767,6 +1767,366 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'Add Todo'**
   String get addTodoTitle;
+
+  /// No description provided for @taskPlanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Task Planning'**
+  String get taskPlanning;
+
+  /// No description provided for @trayShowWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Main Window'**
+  String get trayShowWindow;
+
+  /// No description provided for @trayExitApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit App'**
+  String get trayExitApp;
+
+  /// No description provided for @dagView.
+  ///
+  /// In en, this message translates to:
+  /// **'DAG Graph'**
+  String get dagView;
+
+  /// No description provided for @ganttView.
+  ///
+  /// In en, this message translates to:
+  /// **'Gantt Chart'**
+  String get ganttView;
+
+  /// No description provided for @noTasksForPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks yet. Create a task first to plan it.'**
+  String get noTasksForPlan;
+
+  /// No description provided for @manageDependencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Dependencies'**
+  String get manageDependencies;
+
+  /// No description provided for @prerequisites.
+  ///
+  /// In en, this message translates to:
+  /// **'Prerequisites'**
+  String get prerequisites;
+
+  /// No description provided for @noPrerequisites.
+  ///
+  /// In en, this message translates to:
+  /// **'No prerequisites'**
+  String get noPrerequisites;
+
+  /// No description provided for @dependenciesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Dependencies saved'**
+  String get dependenciesSaved;
+
+  /// No description provided for @dependencyInvalidCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot save: dependencies cannot form a cycle'**
+  String get dependencyInvalidCycle;
+
+  /// No description provided for @dependencyBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for prerequisites'**
+  String get dependencyBlocked;
+
+  /// No description provided for @dependencyReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get dependencyReady;
+
+  /// No description provided for @scheduledTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled tasks'**
+  String get scheduledTasks;
+
+  /// No description provided for @unscheduledTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Unscheduled tasks'**
+  String get unscheduledTasks;
+
+  /// No description provided for @noScheduledTasksForDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing scheduled for this day'**
+  String get noScheduledTasksForDay;
+
+  /// No description provided for @todayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayLabel;
+
+  /// No description provided for @previousDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get previousDay;
+
+  /// No description provided for @nextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get nextDay;
+
+  /// No description provided for @taskPlanningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a DAG node to manage prerequisites; switch to Gantt to inspect scheduled time blocks.'**
+  String get taskPlanningHint;
+
+  /// No description provided for @aiAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Task Agent'**
+  String get aiAgent;
+
+  /// No description provided for @aiBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Breakdown & Schedule'**
+  String get aiBreakdown;
+
+  /// No description provided for @aiDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Breakdown & Time Blocks'**
+  String get aiDialogTitle;
+
+  /// No description provided for @aiTaskLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Task to break down'**
+  String get aiTaskLabel;
+
+  /// No description provided for @aiStartTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start scheduling at'**
+  String get aiStartTimeLabel;
+
+  /// No description provided for @aiBlockSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max minutes per block'**
+  String get aiBlockSizeLabel;
+
+  /// No description provided for @aiInstructionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra instructions (optional)'**
+  String get aiInstructionLabel;
+
+  /// No description provided for @aiInstructionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. research first, then implement, then verify'**
+  String get aiInstructionHint;
+
+  /// No description provided for @aiGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate Plan'**
+  String get aiGenerate;
+
+  /// No description provided for @aiRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate'**
+  String get aiRegenerate;
+
+  /// No description provided for @aiApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to Tasks'**
+  String get aiApply;
+
+  /// No description provided for @aiLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is breaking down and scheduling...'**
+  String get aiLoading;
+
+  /// No description provided for @aiNoApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure an AI API key in Settings first'**
+  String get aiNoApiKey;
+
+  /// No description provided for @aiSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get aiSummary;
+
+  /// No description provided for @aiPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Preview'**
+  String get aiPreviewTitle;
+
+  /// No description provided for @blockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get blockLabel;
+
+  /// No description provided for @aiSelectTaskFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a task first'**
+  String get aiSelectTaskFirst;
+
+  /// No description provided for @aiNoTasksToPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'No incomplete tasks to break down'**
+  String get aiNoTasksToPlan;
+
+  /// No description provided for @completionPromptMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion Prompt'**
+  String get completionPromptMode;
+
+  /// No description provided for @promptSystemNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'System Notification'**
+  String get promptSystemNotification;
+
+  /// No description provided for @promptForcedStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Forced Stop Prompt'**
+  String get promptForcedStop;
+
+  /// No description provided for @promptForcedStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time is up — stop and take a break'**
+  String get promptForcedStopTitle;
+
+  /// No description provided for @promptForcedStopBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This phase has ended. Acknowledge to stop the prompt and continue.'**
+  String get promptForcedStopBody;
+
+  /// No description provided for @promptForcedStopAcknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop Prompt & Continue'**
+  String get promptForcedStopAcknowledge;
+
+  /// No description provided for @desktopAndBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop & Background'**
+  String get desktopAndBackground;
+
+  /// No description provided for @runInBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Running in Background'**
+  String get runInBackground;
+
+  /// No description provided for @runInBackgroundDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide to system tray when closing so timers and notifications keep running'**
+  String get runInBackgroundDescription;
+
+  /// No description provided for @backgroundUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop background tray is not supported on this platform'**
+  String get backgroundUnsupported;
+
+  /// No description provided for @aiSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Settings'**
+  String get aiSettingsTitle;
+
+  /// No description provided for @aiProviderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Provider'**
+  String get aiProviderLabel;
+
+  /// No description provided for @aiProviderClaude.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude'**
+  String get aiProviderClaude;
+
+  /// No description provided for @aiProviderOpenAI.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI Compatible'**
+  String get aiProviderOpenAI;
+
+  /// No description provided for @aiApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API Key'**
+  String get aiApiKey;
+
+  /// No description provided for @aiBaseUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'API Base URL'**
+  String get aiBaseUrl;
+
+  /// No description provided for @aiModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get aiModel;
+
+  /// No description provided for @aiConfigSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'AI settings saved'**
+  String get aiConfigSaved;
+
+  /// No description provided for @aiNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured'**
+  String get aiNotConfigured;
+
+  /// No description provided for @aiKeyDialogHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter API key'**
+  String get aiKeyDialogHint;
+
+  /// Number of subtasks created from an AI plan
+  ///
+  /// In en, this message translates to:
+  /// **'Created {count} scheduled subtasks'**
+  String aiApplied(int count);
+
+  /// AI planning failure message
+  ///
+  /// In en, this message translates to:
+  /// **'AI planning failed: {error}'**
+  String aiError(String error);
 }
 
 class _APPi18nDelegate extends LocalizationsDelegate<APPi18n> {
