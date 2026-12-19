@@ -44,6 +44,9 @@ class NotificationService {
           android: initializationSettingsAndroid,
           iOS: initializationSettingsDarwin,
           macOS: initializationSettingsDarwin,
+          linux: const LinuxInitializationSettings(
+            defaultActionName: 'Open notification',
+          ),
           windows: WindowsInitializationSettings(
             appName: 'Todo Time Square',
             appUserModelId: 'com.chenxu233.todotimesquare',
@@ -76,6 +79,12 @@ class NotificationService {
       await flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
+    } else if (Platform.isMacOS) {
+      await flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin
           >()
           ?.requestPermissions(alert: true, badge: true, sound: true);
     }
@@ -128,6 +137,15 @@ class NotificationService {
           presentAlert: true,
           presentBanner: true,
         ),
+        windows: const WindowsNotificationDetails(
+          duration: WindowsNotificationDuration.long,
+          scenario: WindowsNotificationScenario.urgent,
+        ),
+        linux: const LinuxNotificationDetails(
+          urgency: LinuxNotificationUrgency.critical,
+          timeout: LinuxNotificationTimeout.expiresNever(),
+          resident: true,
+        ),
       ),
     );
   }
@@ -141,6 +159,8 @@ class NotificationService {
     required bool useAlarmChannel,
   }) async {
     if (scheduledDate.isBefore(DateTime.now())) return;
+    // Linux 插件只支持立即通知；桌面端后台进程仍会运行计时器并在结束时提示。
+    if (!kIsWeb && Platform.isLinux) return;
 
     final actions = <AndroidNotificationAction>[
       AndroidNotificationAction(
@@ -193,9 +213,11 @@ class NotificationService {
           presentAlert: true,
           presentBanner: true,
         ),
+        windows: const WindowsNotificationDetails(
+          duration: WindowsNotificationDuration.long,
+        ),
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
     );
   }
 

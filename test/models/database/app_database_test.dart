@@ -46,6 +46,8 @@ void main() {
           'sync_metadata_updated_at_idx',
           'task_tags_user_id_idx',
           'task_tag_relations_todo_id_idx',
+          'task_dependencies_todo_id_idx',
+          'task_dependencies_depends_on_id_idx',
         ]),
       );
     });
@@ -87,6 +89,7 @@ void main() {
       for (final indexName in v5Indexes) {
         raw.execute('DROP INDEX IF EXISTS $indexName');
       }
+      raw.execute('DROP TABLE IF EXISTS task_dependencies');
       raw.execute('ALTER TABLE todos DROP COLUMN sort_order');
       raw.execute('PRAGMA user_version = 4');
       raw.dispose();
@@ -110,6 +113,49 @@ void main() {
           'focus_records_task_id_idx',
           'habit_logs_habit_id_idx',
           'sync_metadata_updated_at_idx',
+          'task_dependencies_todo_id_idx',
+          'task_dependencies_depends_on_id_idx',
+        ]),
+      );
+    });
+
+    test('v5 数据库迁移到 v6：新增 task_dependencies 表与索引', () async {
+      final dir = await Directory.systemTemp.createTemp(
+        'todo_time_square_migration_v6_',
+      );
+      addTearDown(() async {
+        if (dir.existsSync()) await dir.delete(recursive: true);
+      });
+      final file = File('${dir.path}${Platform.pathSeparator}test.db');
+
+      final initial = AppDatabase(NativeDatabase(file));
+      await initial.customSelect('SELECT 1').get();
+      await initial.close();
+
+      final raw = sqlite.sqlite3.open(file.path);
+      raw.execute('DROP TABLE IF EXISTS task_dependencies');
+      raw.execute('PRAGMA user_version = 5');
+      raw.dispose();
+
+      final migrated = AppDatabase(NativeDatabase(file));
+      addTearDown(migrated.close);
+      final cols = await migrated
+          .customSelect('PRAGMA table_info(task_dependencies)')
+          .get();
+      final columnNames = cols.map((r) => r.read<String>('name')).toSet();
+      expect(
+        columnNames,
+        containsAll(['todo_id', 'depends_on_todo_id', 'created_at', 'updated_at']),
+      );
+      final indexes = await migrated
+          .customSelect("SELECT name FROM sqlite_master WHERE type = 'index'")
+          .get();
+      final indexNames = indexes.map((r) => r.read<String>('name')).toSet();
+      expect(
+        indexNames,
+        containsAll([
+          'task_dependencies_todo_id_idx',
+          'task_dependencies_depends_on_id_idx',
         ]),
       );
     });

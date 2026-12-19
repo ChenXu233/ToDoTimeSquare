@@ -3,22 +3,35 @@ import 'package:uuid/uuid.dart';
 import '../models/database/database_initializer.dart';
 import '../models/repositories/todo_repository.dart';
 import '../models/repositories/task_tag_repository.dart';
+import '../models/repositories/task_dependency_repository.dart';
 import '../models/entities/task_tag_model.dart';
 
 class TodoProvider extends ChangeNotifier {
   List<TaskModel> _todos = [];
   late final TodoRepository _repository;
   TaskTagRepository? _tagRepository;
+  late final TaskDependencyRepository _dependencyRepository;
   late final Future<void> _initialization;
   bool _isDisposed = false;
 
+  /// todoId -> 前置任务 ID 集合（DAG 边）。
+  Map<String, Set<String>> _dependencies = {};
+
   List<TaskModel> get todos => _todos;
 
+  Map<String, Set<String>> get dependencies => _dependencies;
+
   /// 可注入仓库，方便测试与后续统一依赖管理；不传时沿用全局数据库。
-  TodoProvider({TodoRepository? repository, TaskTagRepository? tagRepository})
-      : _tagRepository = tagRepository {
+  TodoProvider({
+    TodoRepository? repository,
+    TaskTagRepository? tagRepository,
+    TaskDependencyRepository? dependencyRepository,
+  }) : _tagRepository = tagRepository {
     _repository =
         repository ?? TodoRepository(DatabaseInitializer().database);
+    _dependencyRepository =
+        dependencyRepository ??
+        TaskDependencyRepository(_repository.attachedDatabase);
     _initialization = _loadTodos();
   }
 
@@ -31,6 +44,8 @@ class TodoProvider extends ChangeNotifier {
     );
     return _tagRepository!;
   }
+
+  TaskDependencyRepository get dependencyRepository => _dependencyRepository;
 
   @override
   void dispose() {
@@ -61,12 +76,130 @@ class TodoProvider extends ChangeNotifier {
 
   Future<void> _loadTodos() async {
     _todos = await _repository.getAllTasks();
+    await _loadDependencies();
     _sortTodos();
     _notifySafely();
   }
 
+  Future<void> _loadDependencies() async {
+    final stored = await _dependencyRepository.getDependencyMap();
+    final knownIds = _todos.map((t) => t.id).toSet();
+    final cleaned = <String, Set<String>>{};
+    for (final entry in stored.entries) {
+      if (!knownIds.contains(entry.key)) continue;
+      final valid = entry.value.where(knownIds.contains).toSet();
+      if (valid.isNotEmpty) cleaned[entry.key] = valid;
+    }
+    _dependencies = cleaned;
+  }
+
   /// 重新从数据库加载（同步完成后刷新内存缓存）。
   Future<void> reload() => _loadTodos();
+
+  // ========== DAG 任务依赖 ==========
+
+  /// 某任务的全部直接前置任务 ID。
+  Set<String> dependenciesOf(String todoId) =>
+      Set.unmodifiable(_dependencies[todoId] ?? const <String>{});
+
+  /// 依赖某任务的全部后续任务 ID。
+  Set<String> dependentsOf(String todoId) {
+    return _dependencies.entries
+        .where((entry) => entry.value.contains(todoId))
+        .map((entry) => entry.key)
+        .toSet();
+  }
+
+  /// 前置任务尚未全部完成时任务处于阻塞状态。
+  bool isBlockedByDependencies(String todoId) {
+    final deps = _dependencies[todoId];
+    if (deps == null || deps.isEmpty) return false;
+    for (final depId in deps) {
+      for (final dep in _todos) {
+        if (dep.id == depId) {
+          if (!dep.isCompleted) return true;
+          break;
+        }
+      }
+    }
+    return false;
+  }
+
+  bool _hasDependencyCycle(Map<String, Set<String>> graph) {
+    // 0=未访问 1=访问中 2=已完成
+    final state = <String, int>{};
+    bool visit(String node) {
+      final current = state[node] ?? 0;
+      if (current == 1) return true;
+      if (current == 2) return false;
+      state[node] = 1;
+      for (final next in graph[node] ?? const <String>{}) {
+        if (visit(next)) return true;
+      }
+      state[node] = 2;
+      return false;
+    }
+
+    for (final node in graph.keys) {
+      if (visit(node)) return true;
+    }
+    return false;
+  }
+
+  Map<String, Set<String>> _copyDependencyGraph() {
+    return _dependencies.map((key, value) => MapEntry(key, {...value}));
+  }
+
+  /// 添加一条 todoId 依赖 dependsOnTodoId 的边；非法（自依赖/不存在/重复/成环）返回 false。
+  Future<bool> addDependency(String todoId, String dependsOnTodoId) async {
+    if (todoId == dependsOnTodoId) return false;
+    final ids = _todos.map((t) => t.id).toSet();
+    if (!ids.contains(todoId) || !ids.contains(dependsOnTodoId)) return false;
+    if (_dependencies[todoId]?.contains(dependsOnTodoId) ?? false) return false;
+
+    final candidate = _copyDependencyGraph();
+    candidate.putIfAbsent(todoId, () => <String>{}).add(dependsOnTodoId);
+    if (_hasDependencyCycle(candidate)) return false;
+
+    await _dependencyRepository.addDependency(todoId, dependsOnTodoId);
+    _dependencies = candidate;
+    _notifySafely();
+    return true;
+  }
+
+  /// 移除一条依赖边。
+  Future<bool> removeDependency(String todoId, String dependsOnTodoId) async {
+    if (!(_dependencies[todoId]?.contains(dependsOnTodoId) ?? false)) {
+      return false;
+    }
+    await _dependencyRepository.removeDependency(todoId, dependsOnTodoId);
+    final deps = _dependencies[todoId]!;
+    deps.remove(dependsOnTodoId);
+    if (deps.isEmpty) _dependencies.remove(todoId);
+    _notifySafely();
+    return true;
+  }
+
+  /// 覆盖某任务的前置任务集合；若包含自依赖、无效任务或形成环则整体拒绝并返回 false。
+  Future<bool> setDependenciesFor(String todoId, Set<String> dependsOnIds) async {
+    if (!_todos.any((t) => t.id == todoId)) return false;
+    final ids = _todos.map((t) => t.id).toSet();
+    if (dependsOnIds.contains(todoId) || !dependsOnIds.every(ids.contains)) {
+      return false;
+    }
+    final candidate = _copyDependencyGraph();
+    if (dependsOnIds.isEmpty) {
+      candidate.remove(todoId);
+    } else {
+      candidate[todoId] = {...dependsOnIds};
+    }
+    if (_hasDependencyCycle(candidate)) return false;
+
+    await _dependencyRepository.replaceDependencies(todoId, dependsOnIds);
+    _dependencies = candidate;
+    _notifySafely();
+    return true;
+  }
 
   /// 新任务放到同一父任务分组的最前面。
   int _nextSortOrderFor(String? parentId) {
@@ -244,6 +377,15 @@ class TodoProvider extends ChangeNotifier {
       // 再删除任务
       await _repository.deleteTaskWithDescendants(todoId);
     }
+    await _dependencyRepository.deleteForTasks(idsToRemove);
+    for (final todoId in idsToRemove) {
+      _dependencies.remove(todoId);
+    }
+    for (final deps in _dependencies.values) {
+      deps.removeAll(idsToRemove);
+    }
+    _dependencies.removeWhere((_, deps) => deps.isEmpty);
+    _notifySafely();
   }
 
   Future<void> updateTodo(TaskModel updatedTodo) async {

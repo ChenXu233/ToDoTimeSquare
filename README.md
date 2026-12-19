@@ -13,12 +13,14 @@ Todo Time Square 是一款面向追求灵活节奏用户的生产力应用：把
 
 ## 功能一览
 
-- **任务管理**：主任务/子任务、拖拽排序（持久化保存）、重要程度、预计时长、计划开始时间、标签；
+- **任务管理**：主任务/子任务、拖拽排序（持久化保存）、重要程度、预计时长、计划开始时间、标签；DAG 前置依赖（成环校验、阻塞/可开始状态）；
+- **任务规划**：DAG 依赖图与按天甘特图视图，统一查看任务依赖与时间块排期；
+- **桌面后台运行与系统提示**：Windows/macOS/Linux 支持系统托盘；关闭窗口可隐藏到托盘继续计时；结束提示可选系统通知或全屏强制停止提示；
 - **番茄钟**：专注/休息阶段、自定义时长与提醒方式、结束时统计入账，可配合背景音乐；
 - **习惯追踪**：每日/每周习惯、连续打卡天数、今日打卡进度；
 - **统计报表**：统一玻璃拟态的响应式统计页——今日专注 Hero 概览、7/30 天趋势切换（缺失日期补零、本地化星期、悬浮详情、合计/日均/最佳日）、任务完成率环与重要性分布、Top 5 可展开专注排行、紧凑习惯打卡区；
 - **云同步**：FastAPI 后端 + JWT 认证，本地变更增量上传、服务端变更事务合并与冲突解决；
-- **AI 任务拆解**：在新建任务时可调用 Claude 进行任务分析（需要自行配置 API Key）；
+- **AI 任务拆解与排期 Agent**：支持 Claude 与 OpenAI 兼容服务（自定义 API Key / Base URL / 模型），AI 将任务拆解为子任务并给出依赖与时长，自动拆成时间块、避开已有排期并写入计划开始时间；
 - **数据与界面**：JSON/CSV 导入导出、中英文国际化、浅色/深色主题与 Liquid Glass 风格组件；
 - **多平台**：Windows、Linux、macOS、Android、iOS、Web。
 
@@ -27,7 +29,7 @@ Todo Time Square 是一款面向追求灵活节奏用户的生产力应用：把
 | 层 | 技术 |
 | --- | --- |
 | 客户端 | Flutter 3.50.3 / Dart 3.14、Provider、go_router |
-| 本地存储 | Drift + SQLite（schema v5，含迁移与索引） |
+| 本地存储 | Drift + SQLite（schema v6，含任务依赖表、迁移与索引） |
 | 敏感数据 | `flutter_secure_storage`（自动迁移旧的 SharedPreferences 令牌/API Key） |
 | 后端 | FastAPI、SQLAlchemy Async、SQLite、python-jose、bcrypt、PDM |
 | 质量保障 | `flutter analyze`、`flutter test`、`pytest`、GitHub Actions PR 门禁 |
@@ -42,6 +44,8 @@ Todo Time Square 是一款面向追求灵活节奏用户的生产力应用：把
 flutter pub get
 flutter run -d windows   # 或 android / ios / macos / linux / chrome
 ```
+
+> Linux 构建桌面后台托盘使用 `nativeapi`/`tray_manager`，需要额外安装 `libx11-dev libxi-dev`（以及 GTK 3 开发库）。
 
 生成 Drift 数据库代码：
 
@@ -107,6 +111,8 @@ tool/                       CI 辅助脚本（覆盖率门槛检查）
 ## 数据与同步约定
 
 - 任务手动排序保存在 `todos.sort_order`；同一父任务下未完成任务按 `sort_order` 升序、`created_at` 降序；
+- 任务 DAG 依赖保存在 `task_dependencies(todo_id, depends_on_todo_id)`；Provider 在写入前统一校验自依赖、缺失任务与循环依赖；AI 排期会避开未完成任务的已有时间块，并将超长任务拆为有顺序依赖的时间块；
+- 桌面后台运行由 `tray_manager` 与 `nativeapi` 窗口事件实现；关闭窗口请求在后台模式下被取消并隐藏到托盘，托盘“退出”才会真正关闭进程；
 - 同步合并服务端记录时保留服务端 `updated_at`，整批合并处于同一事务中；同步完成后会刷新 Todo/Habit/Tag/Statistics Provider 的内存缓存；
 - 账号 token 与 Claude API Key 存储在系统安全存储中；旧版本 SharedPreferences 中的明文值会在首次读取时迁移并清理。
 

@@ -861,4 +861,188 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get addTodoTitle => '添加任务';
+
+  @override
+  String get taskPlanning => '任务规划';
+
+  @override
+  String get trayShowWindow => '显示主窗口';
+
+  @override
+  String get trayExitApp => '退出应用';
+
+  @override
+  String get dagView => 'DAG 依赖图';
+
+  @override
+  String get ganttView => '甘特图';
+
+  @override
+  String get noTasksForPlan => '暂无任务，先创建任务后再规划';
+
+  @override
+  String get manageDependencies => '管理依赖';
+
+  @override
+  String get prerequisites => '前置任务';
+
+  @override
+  String get noPrerequisites => '无前置任务';
+
+  @override
+  String get dependenciesSaved => '依赖已保存';
+
+  @override
+  String get dependencyInvalidCycle => '无法保存：依赖关系不能形成循环';
+
+  @override
+  String get dependencyBlocked => '等待前置任务';
+
+  @override
+  String get dependencyReady => '可开始';
+
+  @override
+  String get scheduledTasks => '已排期任务';
+
+  @override
+  String get unscheduledTasks => '未排期任务';
+
+  @override
+  String get noScheduledTasksForDay => '这一天还没有排期任务';
+
+  @override
+  String get todayLabel => '今天';
+
+  @override
+  String get previousDay => '前一天';
+
+  @override
+  String get nextDay => '后一天';
+
+  @override
+  String get taskPlanningHint => '点击 DAG 节点管理前置依赖；切换甘特图按时间块查看排期。';
+
+  @override
+  String get aiAgent => 'AI 任务 Agent';
+
+  @override
+  String get aiBreakdown => 'AI 拆解与排期';
+
+  @override
+  String get aiDialogTitle => 'AI 拆解与时间块排期';
+
+  @override
+  String get aiTaskLabel => '要拆解的任务';
+
+  @override
+  String get aiStartTimeLabel => '开始排期时间';
+
+  @override
+  String get aiBlockSizeLabel => '单个时间块上限（分钟）';
+
+  @override
+  String get aiInstructionLabel => '额外要求（可选）';
+
+  @override
+  String get aiInstructionHint => '例如：先调研，再实现，最后验证';
+
+  @override
+  String get aiGenerate => '生成拆解方案';
+
+  @override
+  String get aiRegenerate => '重新生成';
+
+  @override
+  String get aiApply => '应用到任务';
+
+  @override
+  String get aiLoading => 'AI 正在拆解并排期...';
+
+  @override
+  String get aiNoApiKey => '请先在设置中配置 AI API Key';
+
+  @override
+  String get aiSummary => '方案说明';
+
+  @override
+  String get aiPreviewTitle => '拆解与排期预览';
+
+  @override
+  String get blockLabel => '时间块';
+
+  @override
+  String get aiSelectTaskFirst => '请先选择任务';
+
+  @override
+  String get aiNoTasksToPlan => '没有可拆解的未完成任务';
+
+  @override
+  String get completionPromptMode => '结束提示方式';
+
+  @override
+  String get promptSystemNotification => '系统通知';
+
+  @override
+  String get promptForcedStop => '强制停止提示';
+
+  @override
+  String get promptForcedStopTitle => '时间到，请停止当前专注';
+
+  @override
+  String get promptForcedStopBody => '当前阶段已结束。请点击下方按钮停止提示并进入下一阶段。';
+
+  @override
+  String get promptForcedStopAcknowledge => '停止提示并继续';
+
+  @override
+  String get desktopAndBackground => '桌面与后台';
+
+  @override
+  String get runInBackground => '关闭窗口后后台运行';
+
+  @override
+  String get runInBackgroundDescription => '关闭窗口时隐藏到系统托盘，计时和系统通知继续运行';
+
+  @override
+  String get backgroundUnsupported => '当前平台不支持桌面后台托盘';
+
+  @override
+  String get aiSettingsTitle => 'AI 设置';
+
+  @override
+  String get aiProviderLabel => 'AI 服务';
+
+  @override
+  String get aiProviderClaude => 'Claude';
+
+  @override
+  String get aiProviderOpenAI => 'OpenAI 兼容';
+
+  @override
+  String get aiApiKey => 'API Key';
+
+  @override
+  String get aiBaseUrl => 'API 地址';
+
+  @override
+  String get aiModel => '模型';
+
+  @override
+  String get aiConfigSaved => 'AI 配置已保存';
+
+  @override
+  String get aiNotConfigured => '未配置';
+
+  @override
+  String get aiKeyDialogHint => '请输入 API Key';
+
+  @override
+  String aiApplied(int count) {
+    return '已创建 $count 个排期子任务';
+  }
+
+  @override
+  String aiError(String error) {
+    return 'AI 规划失败：$error';
+  }
 }

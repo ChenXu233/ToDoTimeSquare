@@ -5,7 +5,7 @@ import '../../../../../i18n/i18n.dart';
 import '../../../../../widgets/glass/glass_container.dart';
 import '../../../../../models/models.dart';
 import '../../../../../services/ai_task_analyzer.dart';
-import '../../../../../services/ai_claude_provider.dart';
+import '../../../../../services/ai_config.dart';
 import 'parent_task_dropdown.dart';
 import 'duration_picker.dart';
 import 'start_time_picker.dart';
@@ -432,7 +432,7 @@ class _AddTodoModalState extends State<AddTodoModal> {
 
                 try {
                   final provider = context.read<TodoProvider>();
-                  final aiProvider = ClaudeProvider();
+                  final aiProvider = AIConfig.createProvider();
                   final analyzer = AITaskAnalyzer(aiProvider);
 
                   final result = await analyzer.analyzeTask(

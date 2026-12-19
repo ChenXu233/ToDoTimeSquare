@@ -6,6 +6,7 @@ import 'schema/habits.dart';
 import 'schema/habit_logs.dart';
 import 'schema/task_tags.dart';
 import 'schema/task_tag_relations.dart';
+import 'schema/task_dependencies.dart';
 import 'schema/sync_metadata.dart';
 
 part 'app_database.g.dart';
@@ -18,6 +19,7 @@ part 'app_database.g.dart';
     HabitLogs,
     TaskTags,
     TaskTagRelations,
+    TaskDependencies,
     SyncMetadataTable,
   ],
 )
@@ -26,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance!;
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   AppDatabase(super.executor);
 
@@ -91,6 +93,12 @@ class AppDatabase extends _$AppDatabase {
           await m.createIndex(syncMetadataSyncStatusIdx);
           await m.createIndex(syncMetadataUpdatedAtIdx);
           await m.createIndex(syncMetadataEntityTypeIdx);
+        }
+        if (from < 6) {
+          // v6: DAG 任务依赖边（前置任务关系）
+          await m.createTable(taskDependencies);
+          await m.createIndex(taskDependenciesTodoIdIdx);
+          await m.createIndex(taskDependenciesDependsOnIdIdx);
         }
       },
     );

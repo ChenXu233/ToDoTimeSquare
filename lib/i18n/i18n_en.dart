@@ -877,4 +877,194 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get addTodoTitle => 'Add Todo';
+
+  @override
+  String get taskPlanning => 'Task Planning';
+
+  @override
+  String get trayShowWindow => 'Show Main Window';
+
+  @override
+  String get trayExitApp => 'Quit App';
+
+  @override
+  String get dagView => 'DAG Graph';
+
+  @override
+  String get ganttView => 'Gantt Chart';
+
+  @override
+  String get noTasksForPlan => 'No tasks yet. Create a task first to plan it.';
+
+  @override
+  String get manageDependencies => 'Manage Dependencies';
+
+  @override
+  String get prerequisites => 'Prerequisites';
+
+  @override
+  String get noPrerequisites => 'No prerequisites';
+
+  @override
+  String get dependenciesSaved => 'Dependencies saved';
+
+  @override
+  String get dependencyInvalidCycle =>
+      'Cannot save: dependencies cannot form a cycle';
+
+  @override
+  String get dependencyBlocked => 'Waiting for prerequisites';
+
+  @override
+  String get dependencyReady => 'Ready';
+
+  @override
+  String get scheduledTasks => 'Scheduled tasks';
+
+  @override
+  String get unscheduledTasks => 'Unscheduled tasks';
+
+  @override
+  String get noScheduledTasksForDay => 'Nothing scheduled for this day';
+
+  @override
+  String get todayLabel => 'Today';
+
+  @override
+  String get previousDay => 'Previous day';
+
+  @override
+  String get nextDay => 'Next day';
+
+  @override
+  String get taskPlanningHint =>
+      'Tap a DAG node to manage prerequisites; switch to Gantt to inspect scheduled time blocks.';
+
+  @override
+  String get aiAgent => 'AI Task Agent';
+
+  @override
+  String get aiBreakdown => 'AI Breakdown & Schedule';
+
+  @override
+  String get aiDialogTitle => 'AI Breakdown & Time Blocks';
+
+  @override
+  String get aiTaskLabel => 'Task to break down';
+
+  @override
+  String get aiStartTimeLabel => 'Start scheduling at';
+
+  @override
+  String get aiBlockSizeLabel => 'Max minutes per block';
+
+  @override
+  String get aiInstructionLabel => 'Extra instructions (optional)';
+
+  @override
+  String get aiInstructionHint =>
+      'e.g. research first, then implement, then verify';
+
+  @override
+  String get aiGenerate => 'Generate Plan';
+
+  @override
+  String get aiRegenerate => 'Regenerate';
+
+  @override
+  String get aiApply => 'Apply to Tasks';
+
+  @override
+  String get aiLoading => 'AI is breaking down and scheduling...';
+
+  @override
+  String get aiNoApiKey => 'Configure an AI API key in Settings first';
+
+  @override
+  String get aiSummary => 'Summary';
+
+  @override
+  String get aiPreviewTitle => 'Plan Preview';
+
+  @override
+  String get blockLabel => 'Block';
+
+  @override
+  String get aiSelectTaskFirst => 'Select a task first';
+
+  @override
+  String get aiNoTasksToPlan => 'No incomplete tasks to break down';
+
+  @override
+  String get completionPromptMode => 'Completion Prompt';
+
+  @override
+  String get promptSystemNotification => 'System Notification';
+
+  @override
+  String get promptForcedStop => 'Forced Stop Prompt';
+
+  @override
+  String get promptForcedStopTitle => 'Time is up — stop and take a break';
+
+  @override
+  String get promptForcedStopBody =>
+      'This phase has ended. Acknowledge to stop the prompt and continue.';
+
+  @override
+  String get promptForcedStopAcknowledge => 'Stop Prompt & Continue';
+
+  @override
+  String get desktopAndBackground => 'Desktop & Background';
+
+  @override
+  String get runInBackground => 'Keep Running in Background';
+
+  @override
+  String get runInBackgroundDescription =>
+      'Hide to system tray when closing so timers and notifications keep running';
+
+  @override
+  String get backgroundUnsupported =>
+      'Desktop background tray is not supported on this platform';
+
+  @override
+  String get aiSettingsTitle => 'AI Settings';
+
+  @override
+  String get aiProviderLabel => 'AI Provider';
+
+  @override
+  String get aiProviderClaude => 'Claude';
+
+  @override
+  String get aiProviderOpenAI => 'OpenAI Compatible';
+
+  @override
+  String get aiApiKey => 'API Key';
+
+  @override
+  String get aiBaseUrl => 'API Base URL';
+
+  @override
+  String get aiModel => 'Model';
+
+  @override
+  String get aiConfigSaved => 'AI settings saved';
+
+  @override
+  String get aiNotConfigured => 'Not configured';
+
+  @override
+  String get aiKeyDialogHint => 'Enter API key';
+
+  @override
+  String aiApplied(int count) {
+    return 'Created $count scheduled subtasks';
+  }
+
+  @override
+  String aiError(String error) {
+    return 'AI planning failed: $error';
+  }
 }

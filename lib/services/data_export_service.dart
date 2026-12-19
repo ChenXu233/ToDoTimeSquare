@@ -8,6 +8,7 @@ import '../models/repositories/focus_record_repository.dart';
 import '../models/repositories/habit_repository.dart';
 import '../models/repositories/habit_log_repository.dart';
 import '../models/repositories/task_tag_repository.dart';
+import '../models/repositories/task_dependency_repository.dart';
 
 /// 数据导出服务
 /// 提供 JSON 和 CSV 格式的数据导出功能
@@ -102,6 +103,7 @@ class DataExportService {
   Future<List<Map<String, dynamic>>> _exportTodos(ExportConfig config) async {
     final repository = TodoRepository(db);
     final tagRepository = TaskTagRepository(db);
+    final dependencyRepository = TaskDependencyRepository(db);
     final allTasks = await repository.getAllTasks();
 
     final results = <Map<String, dynamic>>[];
@@ -109,6 +111,7 @@ class DataExportService {
       // 获取任务的标签
       final relations = await tagRepository.getRelationsByTodoId(task.id);
       final tagIds = relations.map((r) => r.tagId).toList();
+      final dependsOn = (await dependencyRepository.getDependenciesFor(task.id)).toList()..sort();
 
       final taskData = {
         'id': task.id,
@@ -121,6 +124,7 @@ class DataExportService {
         'isCompleted': task.isCompleted,
         'parentId': task.parentId,
         'tagIds': tagIds,
+        'dependsOn': dependsOn,
         'createdAt': task.createdAt.toIso8601String(),
         'updatedAt': task.updatedAt.toIso8601String(),
         'completedAt': task.completedAt?.toIso8601String(),
@@ -206,7 +210,7 @@ class DataExportService {
       'exportInfo': {
         'appName': 'Todo Time Square',
         'exportTime': DateTime.now().toIso8601String(),
-        'version': '0.7.3',
+        'version': '0.10.0',
       },
       'data': data,
     };

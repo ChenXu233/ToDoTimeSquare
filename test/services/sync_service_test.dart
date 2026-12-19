@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:todo_time_square/models/database/app_database.dart';
 import 'package:todo_time_square/models/dtos/sync_settings.dart';
 import 'package:todo_time_square/models/repositories/todo_repository.dart';
+import 'package:todo_time_square/models/repositories/task_dependency_repository.dart';
 import 'package:todo_time_square/services/auth_service.dart';
 import 'package:todo_time_square/services/sync_service.dart';
 
@@ -204,5 +205,108 @@ void main() {
 
     final rows = await db.select(db.todos).get();
     expect(rows, isEmpty);
+  });
+
+  test('sync uploads and merges task dependency edges', () async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    SharedPreferences.setMockInitialValues({
+      'last_sync_timestamp': now - 10000,
+    });
+    final repository = TodoRepository(db);
+    for (final id in ['local-a', 'local-b']) {
+      await repository.createTask(TaskModel(
+        id: id,
+        title: id,
+        importance: 1,
+        isCompleted: false,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(now - 7000),
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(now - 7000),
+      ));
+    }
+    final dependencyRepository = TaskDependencyRepository(db);
+    await dependencyRepository.addDependency(
+      'local-b',
+      'local-a',
+      now: DateTime.fromMillisecondsSinceEpoch(now - 3000),
+    );
+
+    final syncBodies = <Map<String, dynamic>>[];
+    final client = MockClient((request) async {
+      if (request.method == 'GET' && request.url.path == '/users/me') {
+        return jsonResponse({'id': 42});
+      }
+      if (request.method == 'POST' && request.url.path == '/sync') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        syncBodies.add(body);
+        if (syncBodies.length == 1) {
+          return jsonResponse({
+            'success': true,
+            'server_timestamp': now - 500,
+            'client_applied': 0,
+            'server_records': [
+              {
+                'id': 'task_dependency_remote-a|remote-b',
+                'entity_type': 'task_dependency',
+                'entity_id': 'remote-a|remote-b',
+                'operation': 'update',
+                'data': {
+                  'todo_id': 'remote-a',
+                  'depends_on_todo_id': 'remote-b',
+                  'created_at': now - 6000,
+                  'updated_at': now - 5000,
+                },
+                'timestamp': now - 5000,
+                'version': 1,
+              },
+            ],
+            'conflicts': [],
+            'message': null,
+          });
+        }
+        return jsonResponse({
+          'success': true,
+          'server_timestamp': now - 100,
+          'client_applied': 0,
+          'server_records': [],
+          'conflicts': [],
+          'message': null,
+        });
+      }
+      return http.Response('not found', 404);
+    });
+
+    final syncService = SyncService(
+      authService: AuthService(client: client),
+      syncSettings: const SyncSettings(baseUrl: 'http://test.local'),
+      client: client,
+    );
+    addTearDown(syncService.dispose);
+
+    final response = await syncService.sync('token');
+    expect(response.success, isTrue);
+    final uploaded = (syncBodies.first['records'] as List)
+        .cast<Map<String, dynamic>>();
+    final uploadedDependency = uploaded.firstWhere(
+      (record) => record['entity_type'] == 'task_dependency',
+    );
+    expect(uploadedDependency['entity_id'], 'local-b|local-a');
+    expect(
+      (uploadedDependency['data'] as Map)['depends_on_todo_id'],
+      'local-a',
+    );
+
+    final stored = await dependencyRepository.getAllDependencies();
+    expect(
+      stored.any(
+        (d) => d.todoId == 'remote-a' && d.dependsOnTodoId == 'remote-b',
+      ),
+      isTrue,
+    );
+    expect(
+      stored.any(
+        (d) => d.todoId == 'local-b' && d.dependsOnTodoId == 'local-a',
+      ),
+      isTrue,
+    );
   });
 }

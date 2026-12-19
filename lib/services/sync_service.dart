@@ -385,6 +385,29 @@ class SyncService with ChangeNotifier {
           version: 1,
         ));
       }
+
+      // 7. 查询有变更的任务依赖（DAG 边）
+      final taskDependencies = await (db.select(db.taskDependencies)
+            ..where((t) => t.updatedAt.isBiggerThanValue(lastSyncTime)))
+          .get();
+      for (final dependency in taskDependencies) {
+        final entityId =
+            '${dependency.todoId}|${dependency.dependsOnTodoId}';
+        records.add(SyncRecord(
+          id: 'task_dependency_$entityId',
+          entityType: 'task_dependency',
+          entityId: entityId,
+          operation: 'create',
+          data: {
+            'todo_id': dependency.todoId,
+            'depends_on_todo_id': dependency.dependsOnTodoId,
+            'created_at': dependency.createdAt.millisecondsSinceEpoch,
+            'updated_at': dependency.updatedAt.millisecondsSinceEpoch,
+          },
+          timestamp: dependency.updatedAt.millisecondsSinceEpoch,
+          version: 1,
+        ));
+      }
     } catch (e) {
       // 忽略错误，返回已收集的记录
     }
@@ -509,6 +532,9 @@ class SyncService with ChangeNotifier {
             break;
           case 'tag_relation':
             await _mergeTagRelation(db, record);
+            break;
+          case 'task_dependency':
+            await _mergeTaskDependency(db, record);
             break;
         }
       }
@@ -774,6 +800,67 @@ class SyncService with ChangeNotifier {
         tagId: drift.Value(data['tag_id'] ?? ''),
         createdAt: drift.Value(createdAt),
       ));
+    }
+  }
+
+  Future<void> _mergeTaskDependency(AppDatabase db, SyncRecord record) async {
+    final data = record.data ?? {};
+    final parts = record.entityId.split('|');
+    final todoId = (data['todo_id'] ?? (parts.isNotEmpty ? parts[0] : '')).toString();
+    final dependsOnTodoId =
+        (data['depends_on_todo_id'] ?? (parts.length > 1 ? parts[1] : '')).toString();
+    if (todoId.isEmpty || dependsOnTodoId.isEmpty || todoId == dependsOnTodoId) {
+      return;
+    }
+    final existing = await (db.select(db.taskDependencies)
+          ..where(
+            (t) =>
+                t.todoId.equals(todoId) &
+                t.dependsOnTodoId.equals(dependsOnTodoId),
+          ))
+        .get();
+    if (record.operation == 'delete') {
+      await (db.delete(db.taskDependencies)
+            ..where(
+              (t) =>
+                  t.todoId.equals(todoId) &
+                  t.dependsOnTodoId.equals(dependsOnTodoId),
+            ))
+          .go();
+      return;
+    }
+    final now = DateTime.now();
+    final createdAt = data['created_at'] is num
+        ? DateTime.fromMillisecondsSinceEpoch(
+            (data['created_at'] as num).toInt(),
+          )
+        : now;
+    final updatedAt = data['updated_at'] is num
+        ? DateTime.fromMillisecondsSinceEpoch(
+            (data['updated_at'] as num).toInt(),
+          )
+        : now;
+    if (existing.isNotEmpty) {
+      await (db.update(db.taskDependencies)
+            ..where(
+              (t) =>
+                  t.todoId.equals(todoId) &
+                  t.dependsOnTodoId.equals(dependsOnTodoId),
+            ))
+          .write(TaskDependenciesCompanion(
+            createdAt: drift.Value(createdAt),
+            updatedAt: drift.Value(updatedAt),
+          ));
+    } else {
+      await db.into(db.taskDependencies).insert(
+        TaskDependenciesCompanion.insert(
+          todoId: todoId,
+          dependsOnTodoId: dependsOnTodoId,
+          createdAt: drift.Value(createdAt),
+          updatedAt: drift.Value(updatedAt),
+        ),
+        mode: drift.InsertMode.insertOrIgnore,
+      );
     }
   }
 

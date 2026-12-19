@@ -60,6 +60,12 @@ class HomeScreen extends StatelessWidget {
                                     onTap: () => context.go('/pomodoro'),
                                   ),
                                   _DashboardCard(
+                                    title: i18n.taskPlanning,
+                                    icon: Icons.account_tree_outlined,
+                                    color: Colors.purpleAccent,
+                                    onTap: () => context.go('/plan'),
+                                  ),
+                                  _DashboardCard(
                                     title: i18n.statistics,
                                     icon: Icons.bar_chart_outlined,
                                     color: Colors.green,
@@ -141,6 +147,12 @@ class HomeScreen extends StatelessWidget {
                               icon: Icons.timer_outlined,
                               color: Colors.orangeAccent,
                               onTap: () => context.go('/pomodoro'),
+                            ),
+                            _DashboardCard(
+                              title: i18n.taskPlanning,
+                              icon: Icons.account_tree_outlined,
+                              color: Colors.purpleAccent,
+                              onTap: () => context.go('/plan'),
                             ),
                             _DashboardCard(
                               title: i18n.allTasks,
