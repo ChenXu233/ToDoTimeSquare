@@ -21,7 +21,7 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: chenxu233/todotime-backend
-  FLUTTER_VERSION: "3.50.3"
+  FLUTTER_VERSION: "3.52.0-0.2.pre"
   API_BASE_URL: https://todotime.chenxu233.cn
   DEPLOY_DIR: /opt/todotime
 
@@ -44,7 +44,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: beta
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 

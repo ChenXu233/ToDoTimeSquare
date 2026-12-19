@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: "3.50.3"
+  FLUTTER_VERSION: "3.52.0-0.2.pre"
 
 jobs:
   flutter:
@@ -26,7 +26,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: beta
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 env:
-  FLUTTER_VERSION: "3.50.3"
+  FLUTTER_VERSION: "3.52.0-0.2.pre"
   BUILD_DIR: "build"
   ANDROID_KEYSTORE_PATH: "android/app/keystore.jks"
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -83,7 +83,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: beta
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
@@ -118,7 +118,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: beta
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
@@ -171,7 +171,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: beta
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
@@ -254,7 +254,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: beta
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
@@ -319,7 +319,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: beta
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
@@ -360,7 +360,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: beta
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
@@ -446,7 +446,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: beta
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 

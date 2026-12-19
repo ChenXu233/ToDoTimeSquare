@@ -44,15 +44,18 @@ class HabitLogRepository extends DatabaseAccessor<AppDatabase>
 
   /// 检查某习惯某天是否已打卡
   Future<bool> isCheckedIn(String habitId, DateTime date) async {
-    final dateOnly = DateTime(date.year, date.month, date.day);
+    // Drift stores DateTime as an absolute epoch value; comparing SQL year/month/
+    // day parts can disagree with local dates across the UTC day boundary. Query
+    // a local-day half-open interval instead.
+    final start = DateTime(date.year, date.month, date.day);
+    final end = start.add(const Duration(days: 1));
     final query = select(habitLogs)
       ..where((l) => l.habitId.equals(habitId))
-      ..where((l) {
-        final dateExpr = l.date;
-        return dateExpr.year.equals(dateOnly.year) &
-            dateExpr.month.equals(dateOnly.month) &
-            dateExpr.day.equals(dateOnly.day);
-      });
+      ..where(
+        (l) =>
+            l.date.isBiggerOrEqualValue(start) &
+            l.date.isSmallerThanValue(end),
+      );
     final rows = await query.get();
     return rows.isNotEmpty;
   }

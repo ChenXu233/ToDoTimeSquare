@@ -2,6 +2,29 @@
 
 ---
 
+## 🩹 V0.11.4
+
+**发布日期:** 2026-12-20
+
+**版本号:** 0.11.3 → 0.11.4
+
+---
+
+## 🐛 修复
+
+- **修复开始计时后仍会崩溃（`0xC0000005`）**：进一步确认根因仍是上游 `flutter/flutter#197347` —— Flutter 3.50.x Windows 上多个引擎共用同一 ANGLE `StateManager11`，**即使关闭 Impeller 改用 Skia 也仍走 ANGLE**；进入计时后主窗口与悬浮窗子引擎每秒同时重绘，竞争再次触发访问冲突。Flutter 3.50.3 稳定版不包含修复，仅关闭 Impeller 或调整隐藏方式无法根治；
+- **升级到包含上游修复的 Flutter SDK**：项目与 CI/发布工作流全部升级到 `Flutter 3.52.0-0.2.pre`（beta，Dart 3.15，引擎 `a85e30c61f`，已包含 ANGLE/D3D11 多线程修复）。移除 `third_party/desktop_multi_window` 兼容副本和主/子引擎关闭 Impeller 的临时开关，恢复 pub 版 `desktop_multi_window ^0.3.1` 与默认 Impeller 渲染；
+- 保留并验证隐藏创建、按窗口类查找 HWND、实时亚克力透明、圆角裁剪以及屏外停靠/恢复机制，避免默认窗口闪现和反复原生 ShowWindow 生命周期问题；
+- 顺带修复习惯打卡 `isCheckedIn` 在跨 UTC 日期边界（本地凌晨）查询失败的问题：改用本地自然日的半开区间查询，不再用 SQL 年/月/日分量比较。
+
+## 🧪 质量
+
+- 使用 **Flutter 3.52 beta 的本地 Windows Release 构建**完成离屏压力验证：启用悬浮窗 → 开始计时并持续重绘 8 秒 → 暂停 → 停靠屏幕外 → 恢复 → 再次开始计时 → 完成流程；全程进程存活、正常退出码、无 `0xC0000005`，测试窗口始终位于屏幕外；
+- `flutter analyze` 0 issue；全量 255 个测试通过；Windows Release 与 Web Release 构建通过；
+- 说明：`3.52.0-0.2.pre` 为 beta 通道版本，待包含上游修复的稳定版发布后可直接切换回 stable；
+
+---
+
 ## 🩹 V0.11.3
 
 **发布日期:** 2026-12-19
