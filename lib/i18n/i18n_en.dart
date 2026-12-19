@@ -888,7 +888,7 @@ class APPi18nEn extends APPi18n {
   String get trayExitApp => 'Quit App';
 
   @override
-  String get dagView => 'DAG Graph';
+  String get dagView => 'DAG';
 
   @override
   String get ganttView => 'Gantt Chart';

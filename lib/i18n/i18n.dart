@@ -1789,7 +1789,7 @@ abstract class APPi18n {
   /// No description provided for @dagView.
   ///
   /// In en, this message translates to:
-  /// **'DAG Graph'**
+  /// **'DAG'**
   String get dagView;
 
   /// No description provided for @ganttView.

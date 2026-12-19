@@ -93,16 +93,23 @@ class _PlanScreenState extends State<PlanScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       SegmentedButton<PlanningViewMode>(
+                        showSelectedIcon: false,
+                        style: const ButtonStyle(
+                          visualDensity: VisualDensity.compact,
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                        ),
                         segments: [
                           ButtonSegment(
                             value: PlanningViewMode.dag,
                             icon: const Icon(Icons.account_tree_outlined),
-                            label: Text(i18n.dagView),
+                            label: Text(i18n.dagView, maxLines: 1, softWrap: false),
                           ),
                           ButtonSegment(
                             value: PlanningViewMode.gantt,
                             icon: const Icon(Icons.view_timeline_outlined),
-                            label: Text(i18n.ganttView),
+                            label: Text(i18n.ganttView, maxLines: 1, softWrap: false),
                           ),
                         ],
                         selected: {_mode},

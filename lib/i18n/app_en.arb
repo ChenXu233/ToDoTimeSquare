@@ -1093,7 +1093,7 @@
   "taskPlanning": "Task Planning",
   "trayShowWindow": "Show Main Window",
   "trayExitApp": "Quit App",
-  "dagView": "DAG Graph",
+  "dagView": "DAG",
   "ganttView": "Gantt Chart",
   "noTasksForPlan": "No tasks yet. Create a task first to plan it.",
   "manageDependencies": "Manage Dependencies",
