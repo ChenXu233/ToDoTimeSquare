@@ -117,7 +117,7 @@ tool/                       CI 辅助脚本（覆盖率门槛检查）
 - 任务手动排序保存在 `todos.sort_order`；同一父任务下未完成任务按 `sort_order` 升序、`created_at` 降序；
 - 任务 DAG 依赖保存在 `task_dependencies(todo_id, depends_on_todo_id)`；Provider 在写入前统一校验自依赖、缺失任务与循环依赖；AI 排期会避开未完成任务的已有时间块，并将超长任务拆为有顺序依赖的时间块；
 - 桌面后台运行由 `tray_manager` 与 `nativeapi` 窗口事件实现；关闭窗口请求在后台模式下被取消并隐藏到托盘，托盘“退出”才会真正关闭进程；
-- 专注悬浮窗开启状态保存在 `focus_floating_window_enabled`；桌面子引擎通过 `mixin.one/desktop_multi_window` 创建独立窗口，通过 `WindowMethodChannel` 的 `focus_floating_control` 通道读取主窗口状态并发送开始/暂停、打开番茄钟、关闭悬浮窗命令；子引擎 4 秒内未报到时主窗口自动回退到应用内悬浮卡片；Windows 原生窗口使用 `SetWindowCompositionAttribute` 的 `ACCENT_ENABLE_ACRYLICBLURBEHIND` 实时采样窗口下方内容（在窗口显示后重新应用）、圆角窗口形状与按卡片内容测量的尺寸；macOS 使用 HUD 材质，Linux 使用透明背景；
+- 专注悬浮窗开启状态保存在 `focus_floating_window_enabled`；桌面子引擎通过 `mixin.one/desktop_multi_window` 创建独立窗口，通过 `WindowMethodChannel` 的 `focus_floating_control` 通道读取主窗口状态并发送开始/暂停、打开番茄钟、关闭悬浮窗命令；子引擎 4 秒内未报到时主窗口自动回退到应用内悬浮卡片；Windows 原生窗口以 `hiddenAtLaunch` 创建并由子引擎按窗口类名查找 HWND，使用 `SetWindowCompositionAttribute` 的 `ACCENT_ENABLE_ACRYLICBLURBEHIND` 实时采样窗口下方内容（显示后再次应用）、圆角窗口形状与按卡片内容测量的尺寸；关闭/再次开启悬浮窗时通过 `focus_floating_host` 通道把原生窗口停靠到屏幕外/恢复原位置，不再调用原生 ShowWindow 隐藏与重显，避免 Flutter 3.50 多引擎窗口生命周期崩溃；macOS 使用 HUD 材质，Linux 使用透明背景；
 - **Flutter 3.50 Windows 多引擎兼容**：上游 `flutter/flutter#197347` 中多个 Flutter 引擎共用 Impeller/ANGLE 的 `StateManager11` 会造成随机 `0xC0000005` 崩溃。Windows 主引擎与悬浮窗子引擎临时均关闭 Impeller 改用 Skia；`third_party/desktop_multi_window` 是仅用于关闭子引擎 Impeller 的本地副本（另保留平台实现与许可证），待包含上游修复的稳定版 Flutter 发布后即可移除该副本与开关；
 - 同步合并服务端记录时保留服务端 `updated_at`，整批合并处于同一事务中；同步完成后会刷新 Todo/Habit/Tag/Statistics Provider 的内存缓存；
 - 账号 token 与 Claude API Key 存储在系统安全存储中；旧版本 SharedPreferences 中的明文值会在首次读取时迁移并清理。

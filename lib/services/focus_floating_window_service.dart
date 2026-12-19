@@ -11,6 +11,10 @@ const WindowMethodChannel _floatingControlChannel = WindowMethodChannel(
   focusFloatingControlChannel,
   mode: ChannelMode.unidirectional,
 );
+const WindowMethodChannel _hostControlChannel = WindowMethodChannel(
+  focusFloatingHostChannel,
+  mode: ChannelMode.unidirectional,
+);
 
 /// 专注悬浮窗模式服务。
 ///
@@ -141,9 +145,7 @@ class FocusFloatingWindowService extends ChangeNotifier {
       final existing = _controller;
       if (existing != null) {
         final startedAt = DateTime.now();
-        await existing
-            .show()
-            .timeout(const Duration(seconds: 2));
+        await _invokeHostCommand('showSelf');
         _nativeWindowActive = true;
         _armNativeHealthCheck(startedAt);
         _notifySafely();
@@ -155,7 +157,13 @@ class FocusFloatingWindowService extends ChangeNotifier {
         mainWindowId: mainWindowId,
       );
       final controller = await WindowController.create(
-        WindowConfiguration(arguments: arguments, hiddenAtLaunch: false),
+        // Windows 子引擎通过 HWND 类名定位并完成透明/圆角/尺寸配置后再自行
+        // 显示，避免先闪现默认大小的空白窗口；macOS/Linux 仍需显示后才能
+        // 通过当前窗口 API 解析。
+        WindowConfiguration(
+          arguments: arguments,
+          hiddenAtLaunch: Platform.isWindows,
+        ),
       );
       _controller = controller;
       _nativeWindowActive = true;
@@ -177,11 +185,29 @@ class FocusFloatingWindowService extends ChangeNotifier {
     _nativeWindowActive = false;
     if (controller == null) return;
     try {
-      await controller.hide().timeout(const Duration(seconds: 2));
+      // 不使用 plugin 的 raw ShowWindow(hide/show)：Flutter 3.50 多引擎窗口
+      // 隐藏后再显示会随机在 flutter_windows.dll 访问冲突。让子引擎把窗口
+      // 停靠到屏幕外，再次开启时恢复到原位置，既保持引擎存活也避免崩溃。
+      await _invokeHostCommand('parkSelf');
     } catch (e) {
       debugPrint('Hide native focus floating window failed: $e');
-      _controller = null;
     }
+  }
+
+  Future<bool> _invokeHostCommand(String method) async {
+    for (var attempt = 0; attempt < 10; attempt++) {
+      try {
+        await _hostControlChannel
+            .invokeMethod<dynamic>(method)
+            .timeout(const Duration(milliseconds: 500));
+        return true;
+      } catch (_) {
+        if (attempt < 9) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      }
+    }
+    return false;
   }
 
   void _notifySafely() {
@@ -199,12 +225,8 @@ class FocusFloatingWindowService extends ChangeNotifier {
         'Native floating window did not check in; falling back to in-app overlay.',
       );
       _nativeWindowActive = false;
-      final controller = _controller;
-      if (controller != null) {
-        try {
-          await controller.hide().timeout(const Duration(seconds: 2));
-        } catch (_) {}
-      }
+      // 子窗口以 hiddenAtLaunch 创建；未报到时本身保持隐藏，不需要也不应再
+      // 通过原生 ShowWindow 反复隐藏，以免触发多引擎窗口生命周期问题。
       _notifySafely();
     });
   }

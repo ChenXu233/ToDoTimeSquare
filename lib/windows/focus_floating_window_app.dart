@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodCall;
 import 'package:material_ui/material_ui.dart';
 import 'package:nativeapi/nativeapi.dart' as na;
 import 'package:window_manager/window_manager.dart';
@@ -12,9 +13,15 @@ import '../theme/design_tokens.dart';
 import '../widgets/focus_floating_card.dart';
 import 'focus_floating_acrylic_stub.dart'
     if (dart.library.io) 'focus_floating_acrylic_io.dart';
+import 'focus_floating_lookup_stub.dart'
+    if (dart.library.io) 'focus_floating_lookup_io.dart';
 
 const WindowMethodChannel _controlChannel = WindowMethodChannel(
   focusFloatingControlChannel,
+  mode: ChannelMode.unidirectional,
+);
+const WindowMethodChannel _hostChannel = WindowMethodChannel(
+  focusFloatingHostChannel,
   mode: ChannelMode.unidirectional,
 );
 
@@ -56,6 +63,14 @@ Future<bool> maybeRunFocusFloatingWindow() async {
 }
 
 Future<Window?> _resolveFloatingWindow(int? mainWindowId) async {
+  if (Platform.isWindows) {
+    for (var attempt = 0; attempt < 30; attempt++) {
+      final window = findFocusFloatingSubwindow();
+      if (window != null) return window;
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    }
+    return null;
+  }
   for (var attempt = 0; attempt < 30; attempt++) {
     final current = WindowManager.instance.getCurrent();
     if (current != null &&
@@ -122,12 +137,15 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   final GlobalKey _cardKey = GlobalKey();
   Size? _lastWindowSize;
   bool _windowShown = false;
+  bool _parked = false;
+  na.Point? _savedPosition;
   bool? _appliedDark;
 
   @override
   void initState() {
     super.initState();
     _windowListenerId = widget.window?.addListener(_onWindowEvent);
+    unawaited(_hostChannel.setMethodCallHandler(_handleHostCommand));
     unawaited(_refresh());
     _pollTimer = Timer.periodic(
       const Duration(milliseconds: 350),
@@ -144,7 +162,34 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     }
   }
 
+  Future<bool> _handleHostCommand(MethodCall call) async {
+    final window = widget.window;
+    if (window == null) return false;
+    switch (call.method) {
+      case 'parkSelf':
+        if (_parked) return true;
+        _parked = true;
+        if (_windowShown) {
+          _savedPosition ??= window.position;
+          window.position = na.Point(x: -30000, y: -30000);
+        }
+        return true;
+      case 'showSelf':
+        if (!_parked && _windowShown) return true;
+        _parked = false;
+        if (!_windowShown) {
+          _syncWindowSize();
+        } else if (_savedPosition != null) {
+          window.position = _savedPosition!;
+        }
+        return true;
+      default:
+        return false;
+    }
+  }
+
   Future<void> _refresh() async {
+    if (_parked) return;
     if (_fetching) return;
     _fetching = true;
     try {
@@ -200,7 +245,7 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     _lastWindowSize = size;
     window.setSize(size.toNative(), false);
     _applyRoundedShape(window, size);
-    if (!_windowShown) {
+    if (!_windowShown && !_parked) {
       _windowShown = true;
       window.show();
       if (Platform.isWindows) {

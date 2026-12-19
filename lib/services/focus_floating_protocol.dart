@@ -3,6 +3,8 @@ import 'dart:convert';
 /// 悬浮窗子引擎的参数类型与跨窗口控制通道名。
 const String focusFloatingWindowType = 'focus_floating';
 const String focusFloatingControlChannel = 'focus_floating_control';
+/// 主窗口向悬浮窗子引擎发送停靠/恢复显示命令的单向通道。
+const String focusFloatingHostChannel = 'focus_floating_host';
 
 /// 主窗口创建悬浮窗时传入的参数。
 String encodeFocusFloatingArguments({required int? mainWindowId}) {
