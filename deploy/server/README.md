@@ -12,7 +12,7 @@
 todotime-caddy (Caddy 2 alpine, 32MB 内存上限)
    │ http://backend:8080 (docker 内网)
    ▼
-todotime-backend (Rust axum + rusqlite + rust-embed, 20MB 内存上限)
+todotime-backend (Rust axum + rusqlite + rust-embed, 静态 musl 二进制, 20MB 内存上限)
    ├── /auth /users /sync /health  → JSON API
    └── 其余路径 → Flutter Web 静态资源（编译进二进制）
 ```
@@ -32,9 +32,9 @@ push 到 `main`（或手动 workflow_dispatch）时全部在 GitHub Actions 中�
 
 1. `flutter build web --release --dart-define=TODOTIME_API_BASE=https://todotime.chenxu233.cn`
 2. 把 web 产物放入 `backend-rs/web_dist`，`cargo test --locked`
-3. `docker build`（Buildx）多阶段构建：Rust release 二进制（内嵌静态资源）→ distroless 运行镜像
+3. `docker build`（Buildx）多阶段构建：Alpine 上编译静态 musl Rust release 二进制（内嵌静态资源）→ `scratch` 运行镜像（约 10MB 级，CI 传输只需数 MB）
 4. 推送到 GHCR：`ghcr.io/chenxu233/todotime-backend:latest` 与 `:sha-<12位提交>`（归档/回滚来源）
-5. `docker save ... | gzip | ssh ... "docker load"` 把 CI 里构建好的镜像直接经 SSH 传输并加载到服务器
+5. `docker save ... | gzip | ssh ... "docker load"` 把 CI 里构建好的镜像（压缩后仅数 MB）直接经 SSH 传输并加载到服务器
    （compose 中 `pull_policy: never`，服务器不访问镜像仓库、不安装 Rust/Flutter、不构建镜像）
 6. 下发 compose/Caddyfile，在服务器上仅执行 `docker compose up -d --remove-orphans --force-recreate`
 7. `curl http://127.0.0.1:3210/health` 与 `docker stats` 验证
