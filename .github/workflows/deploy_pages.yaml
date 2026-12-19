@@ -41,7 +41,11 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Install Dependencies
-        run: flutter pub get
+        run: |
+          sudo apt-get update
+          # nativeapi (desktop tray/window) build hook requires GTK/X11/Xi dev packages on Linux
+          sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+          flutter pub get
 
       - name: Build Web
         # --base-href is critical for GitHub Pages project sites (e.g. /RepoName/)

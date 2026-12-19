@@ -31,7 +31,11 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          sudo apt-get update
+          # tray_manager/window_manager use nativeapi; its build hook needs GTK/X11/Xi dev headers on Linux
+          sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+          flutter pub get
 
       - name: Analyze
         run: flutter analyze
