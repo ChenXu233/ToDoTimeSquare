@@ -6,18 +6,8 @@ name: Deploy Server (Web + Rust)
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - 'backend-rs/**'
-      - 'lib/**'
-      - 'web/**'
-      - 'assets/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - 'l10n.yaml'
-      - 'deploy/server/**'
-      - '.github/workflows/deploy-server.yml'
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:

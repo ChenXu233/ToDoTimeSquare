@@ -87,7 +87,8 @@ pdm run pytest -q
 
 - `.github/workflows/ci.yaml`：push（main/dev）与 PR 时执行 Flutter 静态检查 + 测试 + 覆盖率门槛（50%，排除生成文件）+ 覆盖率归档，以及后端 pytest（配置、CORS、认证接口与 `/sync` 上传/鉴权/权限）；Flutter SDK 与 pub 缓存由 `subosito/flutter-action` 的 `cache: true` 自动管理，后端额外用 `actions/cache` 缓存 PDM/pip 下载；
 - 发布工作流中 Android 额外缓存 Gradle caches + wrapper（按 Gradle 配置与 lockfile 哈希）；
-- `.github/workflows/release.yaml`、`deploy_pages.yaml`：使用 Flutter `3.50.3` 构建发布版本与 GitHub Pages；
+- `.github/workflows/release.yaml`：仅在推送 `v*` 标签或手动触发（`workflow_dispatch`）时运行；标签名必须与 `pubspec.yaml` 的 `version` 一致（例如 `version: 0.12.0` ↔ 标签 `v0.12.0`），手动触发时若标签不存在则自动在所选提交上创建，若已指向其他提交则拒绝发布并提示升级版本号；iOS、macOS、Android（有/无 Impeller）、Web、Linux、Windows 全部构建成功后才发布 GitHub Release；普通 main/dev push 不触发多平台 Release；
+- `.github/workflows/deploy_pages.yaml`：推送 main 或手动触发时构建并部署 GitHub Pages；`.github/workflows/deploy-server.yml`：推送 `v*` 标签或手动触发时构建 Web + Rust 镜像并部署生产服务；
 - 客户端已迁移到 `package:material_ui/material_ui.dart` / `package:cupertino_ui/cupertino_ui.dart`，`flutter analyze` 当前为 0 issue，CI 直接以严格模式作为门禁。
 
 ## 项目结构

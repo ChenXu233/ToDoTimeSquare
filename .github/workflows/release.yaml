@@ -2,13 +2,8 @@ name: Flutter Multi-Platform Release
 
 on:
   push:
-    branches:
-      - main
-    # Workflow/docs-only commits do not need a full multi-platform rebuild/tag.
-    paths-ignore:
-      - '.github/**'
-      - 'README.md'
-      - 'docs/**'
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 env:
@@ -18,13 +13,14 @@ env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
-  bump-version:
-    name: Auto-Generate Version Tag
+  prepare-release:
+    name: Prepare Release Tag
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      contents: write # 允许删除/推送标签
+      contents: write # 手动发布时允许创建并推送版本标签
     outputs:
-      new_tag: ${{ steps.tag-generation.outputs.NEW_TAG }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -32,43 +28,52 @@ jobs:
           fetch-depth: 0 # 需要完整历史记录检查标签
           persist-credentials: true
 
-      - name: Setup Git user
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      - name: Get Flutter project version
-        id: get-version
-        run: |
-          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\n')
-          echo "PROJECT_VERSION=$VERSION" >> $GITHUB_OUTPUT
-
-      - name: Generate and push Git tag
-        id: tag-generation
+      - name: Resolve release tag
+        id: resolve
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
-          set -e
-          NEW_TAG="v${{ steps.get-version.outputs.PROJECT_VERSION }}"
-          echo "Generating tag: $NEW_TAG"
+          set -euo pipefail
+          PROJECT_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\n')
+          EXPECTED_TAG="v${PROJECT_VERSION}"
 
-          # Delete local tag if exists
-          if git rev-parse "$NEW_TAG" >/dev/null 2>&1; then
-            git tag -d "$NEW_TAG" || true
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [ "$REF_TYPE" != "tag" ]; then
+              echo "::error::Release workflow push trigger must be a tag."
+              exit 1
+            fi
+            if [ "$REF_NAME" != "$EXPECTED_TAG" ]; then
+              echo "::error::Tag $REF_NAME does not match pubspec.yaml version $EXPECTED_TAG. Bump pubspec.yaml and push the matching tag."
+              exit 1
+            fi
+            RELEASE_TAG="$REF_NAME"
+            echo "Releasing tag $RELEASE_TAG at $GITHUB_SHA"
+          else
+            RELEASE_TAG="$EXPECTED_TAG"
+            git fetch --tags --force
+            if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+              TAG_SHA=$(git rev-list -n 1 "$RELEASE_TAG")
+              if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+                echo "::error::Tag $RELEASE_TAG already points to $TAG_SHA, not $GITHUB_SHA. Bump pubspec.yaml before releasing again."
+                exit 1
+              fi
+              echo "Tag $RELEASE_TAG already points at this commit; reusing it."
+            else
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git tag "$RELEASE_TAG"
+              git push origin "$RELEASE_TAG"
+              echo "Created and pushed tag $RELEASE_TAG at $GITHUB_SHA"
+            fi
           fi
-
-          # Delete remote tag if exists
-          if git ls-remote --tags origin "$NEW_TAG" | grep -q "$NEW_TAG"; then
-            git push origin --delete "refs/tags/$NEW_TAG" || true
-          fi
-
-          # Create and push new tag
-          git tag "$NEW_TAG"
-          git push origin "$NEW_TAG"
-          echo "NEW_TAG=$NEW_TAG" >> $GITHUB_OUTPUT
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
   build-ios:
     name: Build iOS
+    needs: prepare-release
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -103,6 +108,7 @@ jobs:
 
   build-macos:
     name: Build macOS
+    needs: prepare-release
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -137,6 +143,7 @@ jobs:
 
   build-android-with-impeller:
     name: Build Android (With Impeller)
+    needs: prepare-release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -219,6 +226,7 @@ jobs:
 
   build-android-without-impeller:
     name: Build Android (Without Impeller)
+    needs: prepare-release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -301,6 +309,7 @@ jobs:
 
   build-web:
     name: Build Web
+    needs: prepare-release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -341,6 +350,7 @@ jobs:
 
   build-linux:
     name: Build Linux
+    needs: prepare-release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -426,6 +436,7 @@ jobs:
 
   build-windows:
     name: Build Windows
+    needs: prepare-release
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -507,7 +518,7 @@ jobs:
   release:
     name: Create GitHub Release
     needs:
-      - bump-version
+      - prepare-release
       - build-android-with-impeller
       - build-android-without-impeller
       - build-web
@@ -515,7 +526,6 @@ jobs:
       - build-windows
       - build-ios
       - build-macos
-    if: ${{ always() && needs.bump-version.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -531,9 +541,9 @@ jobs:
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ needs.bump-version.outputs.new_tag }}
-          name: 🔖${{ needs.bump-version.outputs.new_tag }}
-          body: ${{ github.event.head_commit.message }}
+          tag_name: ${{ needs.prepare-release.outputs.release_tag }}
+          name: 🔖${{ needs.prepare-release.outputs.release_tag }}
+          body: ${{ github.event.head_commit.message || format('Release {0}', needs.prepare-release.outputs.release_tag) }}
           files: |
             release-artifacts/**/*.apk
             release-artifacts/**/*.zip
