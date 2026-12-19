@@ -37,7 +37,7 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
         run: |
           set -euo pipefail
-          PROJECT_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\n')
+          PROJECT_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r\n')
           EXPECTED_TAG="v${PROJECT_VERSION}"
 
           if [ "$EVENT_NAME" = "push" ]; then
