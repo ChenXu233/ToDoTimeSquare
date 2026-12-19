@@ -159,12 +159,14 @@ jobs:
           export IMAGE_TAG='${IMAGE_TAG}'
           docker compose up -d --remove-orphans --force-recreate
           docker compose ps
-          for i in \$(seq 1 15); do
-            if curl -fsS http://127.0.0.1:3210/health; then break; fi
+          # Caddy can take a while to start on this small shared host; wait up to 2 minutes.
+          for i in \$(seq 1 60); do
+            if curl -fs http://127.0.0.1:3210/health >/dev/null 2>&1; then break; fi
             sleep 2
           done
-          echo
           curl -fsS http://127.0.0.1:3210/health
+          echo
+          curl -fsS https://todotime.chenxu233.cn/health
           echo
           docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}' todotime-backend todotime-caddy
           REMOTE

@@ -17,7 +17,6 @@
 	reverse_proxy backend:8080 {
 		header_up X-Real-IP {remote_host}
 		header_up X-Forwarded-Proto https
-		header_up X-Forwarded-Host {host}
 	}
 }
 
