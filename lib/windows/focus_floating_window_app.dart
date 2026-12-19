@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nativeapi/nativeapi.dart' as na;
 import 'package:window_manager/window_manager.dart';
 import '../i18n/i18n.dart';
 import '../services/focus_floating_protocol.dart';
@@ -17,9 +19,13 @@ const WindowMethodChannel _controlChannel = WindowMethodChannel(
 Future<void> runFocusFloatingWindow(String arguments) async {
   final mainWindowId = decodeFocusFloatingMainWindowId(arguments);
   final window = await _resolveFloatingWindow(mainWindowId);
-  if (window != null) {
-    _configureNativeWindow(window);
+  if (window == null) {
+    // 保持隐藏且不向主窗口报到，由主窗口的健康检查回退到应用内悬浮卡片。
+    return;
   }
+  // 先隐藏默认窗口，待 Flutter 首帧测量、圆角裁剪与透明效果就绪后再显示。
+  window.hide();
+  _configureNativeWindow(window);
   runApp(FocusFloatingWindowApp(window: window));
 }
 
@@ -65,9 +71,21 @@ void _configureNativeWindow(Window window) {
     window.isMinimizable = false;
     window.isVisibleInTaskbar = false;
     window.setFrameless(true);
-    window.setSize(const Size(352, 252).toNative(), false);
+    window.hasShadow = true;
+    window.setCornerPreference(WindowCornerPreference.round);
+    // 透明窗口底色：让 DWM / 合成器把窗口下方内容透出来，再由 Flutter 绘制玻璃卡片。
+    window.backgroundColor = Colors.transparent.toNative();
+    if (Platform.isWindows) {
+      if (!window.setVisualEffect(VisualEffect.acrylic)) {
+        window.setVisualEffect(VisualEffect.blur);
+      }
+    } else if (Platform.isMacOS) {
+      if (!window.setVisualEffect(VisualEffect.hud)) {
+        window.setVisualEffect(VisualEffect.blur);
+      }
+    }
+    window.setSize(const Size(336, 260).toNative(), false);
     window.center();
-    window.show();
   } catch (e) {
     debugPrint('Focus floating window configuration failed: $e');
   }
@@ -94,6 +112,9 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   Timer? _pollTimer;
   bool _fetching = false;
   ListenerId? _windowListenerId;
+  final GlobalKey _cardKey = GlobalKey();
+  Size? _lastWindowSize;
+  bool _windowShown = false;
 
   @override
   void initState() {
@@ -104,6 +125,7 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
       const Duration(milliseconds: 350),
       (_) => unawaited(_refresh()),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncWindowSize());
   }
 
   void _onWindowEvent(WindowEvent event) {
@@ -124,6 +146,9 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
         final next = FocusFloatingData.fromMap(result);
         if (next.toMap().toString() != _data.toMap().toString()) {
           setState(() => _data = next);
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _syncWindowSize(),
+          );
         }
       }
     } catch (e) {
@@ -149,6 +174,67 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   Future<void> _toggleTimer() => _send('toggleTimer');
   Future<void> _openPomodoro() => _send('openFocus');
 
+  /// 让原生窗口尺寸与圆角裁剪精确贴合玻璃卡片，不留深色/模糊矩形边框。
+  void _syncWindowSize() {
+    if (!mounted) return;
+    final window = widget.window;
+    if (window == null) return;
+    final box = _cardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final size = Size(
+      box.size.width.ceilToDouble(),
+      box.size.height.ceilToDouble(),
+    );
+    if (_lastWindowSize == size) return;
+    _lastWindowSize = size;
+    window.setSize(size.toNative(), false);
+    _applyRoundedShape(window, size);
+    if (!_windowShown) {
+      _windowShown = true;
+      window.show();
+    }
+  }
+
+  void _applyRoundedShape(Window window, Size size) {
+    try {
+      final useInputShape = na.Window.isInputShapeSupported();
+      if (!useInputShape && !na.Window.isShapeSupported()) return;
+      final shape = na.WindowShape.create();
+      if (shape == null) return;
+      for (final point in _roundedRectPoints(size, 28)) {
+        shape.addPoint(na.Point(x: point.dx, y: point.dy));
+      }
+      if (useInputShape) {
+        window.setInputShape(shape);
+      } else {
+        window.setShape(shape);
+      }
+      shape.dispose();
+    } catch (e) {
+      debugPrint('Focus floating window shape failed: $e');
+    }
+  }
+
+  List<Offset> _roundedRectPoints(Size size, double radius) {
+    final points = <Offset>[];
+    const segments = 8;
+    final r = math.min(radius, math.min(size.width, size.height) / 2);
+    void addArc(double cx, double cy, double startAngle) {
+      for (var i = 0; i <= segments; i++) {
+        final angle = startAngle + (math.pi / 2) * (i / segments);
+        points.add(
+          Offset(cx + math.cos(angle) * r, cy + math.sin(angle) * r),
+        );
+      }
+    }
+
+    addArc(size.width - r, r, -math.pi / 2);
+    addArc(size.width - r, size.height - r, 0);
+    addArc(r, size.height - r, math.pi / 2);
+    addArc(r, r, math.pi);
+    return points;
+  }
+
   @override
   void dispose() {
     _pollTimer?.cancel();
@@ -166,11 +252,14 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
         : Locale(_data.languageCode!);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      color: Colors.transparent,
       locale: locale,
       supportedLocales: APPi18n.supportedLocales,
       localizationsDelegates: APPi18n.localizationsDelegates,
       theme: ThemeData(
         useMaterial3: true,
+        scaffoldBackgroundColor: Colors.transparent,
+        canvasColor: Colors.transparent,
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color.fromARGB(255, 25, 182, 221),
         ),
@@ -178,43 +267,32 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
+        scaffoldBackgroundColor: Colors.transparent,
+        canvasColor: Colors.transparent,
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color.fromARGB(255, 25, 182, 221),
           brightness: Brightness.dark,
         ),
       ),
       themeMode: _data.isDark ? ThemeMode.dark : ThemeMode.light,
-      home: Builder(
-        builder: (context) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          return Scaffold(
-            backgroundColor: isDark
-                ? const Color(0xFF0E1920)
-                : const Color(0xFFE4F3F6),
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: SizedBox(
-                  width: 316,
-                  child: FocusFloatingCard(
-                    data: _data,
-                    onClose: () => unawaited(_close()),
-                    onToggleTimer: () => unawaited(_toggleTimer()),
-                    onOpenPomodoro: () => unawaited(_openPomodoro()),
-                    onPanStart: (_) {
-                      if (!kIsWeb &&
-                          (Platform.isWindows ||
-                              Platform.isMacOS ||
-                              Platform.isLinux)) {
-                        widget.window?.startDragging();
-                      }
-                    },
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
+      home: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        primary: false,
+        child: FocusFloatingCard(
+          key: _cardKey,
+          data: _data,
+          onClose: () => unawaited(_close()),
+          onToggleTimer: () => unawaited(_toggleTimer()),
+          onOpenPomodoro: () => unawaited(_openPomodoro()),
+          onPanStart: (_) {
+            if (!kIsWeb &&
+                (Platform.isWindows ||
+                    Platform.isMacOS ||
+                    Platform.isLinux)) {
+              widget.window?.startDragging();
+            }
+          },
+        ),
       ),
     );
   }

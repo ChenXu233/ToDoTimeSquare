@@ -42,7 +42,7 @@ class _FocusFloatingOverlayHostState
             .clamp(minX, double.infinity)
             .toDouble();
         // 卡片高度随绑定/未绑定任务略有变化，预留保守高度避免底部溢出。
-        final maxY = (height - 226)
+        final maxY = (height - 262)
             .clamp(minY, double.infinity)
             .toDouble();
         final defaultPosition = Offset(maxX, maxY);
