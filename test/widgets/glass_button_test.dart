@@ -104,7 +104,12 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(GlassButton), findsOneWidget);
     expect(find.byType(GlassIconButton), findsNWidgets(2));
-    final backdrop = tester.widget<BackdropFilter>(find.byType(BackdropFilter));
-    expect(backdrop.filter, isA<ImageFilter>());
+    final backdrops = tester
+        .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+        .toList();
+    expect(backdrops, isNotEmpty);
+    for (final backdrop in backdrops) {
+      expect(backdrop.filter, isA<ImageFilter>());
+    }
   });
 }

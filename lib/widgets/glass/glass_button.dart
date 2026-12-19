@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// 玻璃拟态主按钮：半透明渐变玻璃、镜面高光描边、柔和投影与按压缩放。
+import '../../theme/design_tokens.dart';
+import 'glass_container.dart';
+
+/// 玻璃按钮：复用应用现有的 [GlassContainer] 透明组件，保持与页面卡片一致的设计语言。
 class GlassButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -25,31 +28,29 @@ class GlassButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tint = accent ?? scheme.primary;
-    final foreground = primary ? Colors.white : scheme.onSurface;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final base = accent ?? scheme.primary;
+    final isDarkAccent = ThemeData.estimateBrightnessForColor(base) == Brightness.dark;
+    final foreground = primary
+        ? (isDarkAccent ? Colors.white : const Color(0xFF06232C))
+        : scheme.onSurface;
     return _GlassButtonSurface(
       onTap: onPressed,
-      accent: tint,
+      accent: base,
       primary: primary,
+      foreground: foreground,
       height: height,
       padding: padding,
       semanticLabel: semanticLabel ?? label,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: DesignTokens.borderRadiusMedium(),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(
-                icon,
-                size: 17,
-                color: primary
-                    ? Colors.white
-                    : (isDark ? Colors.white.withAlpha(225) : scheme.onSurface),
-              ),
+              Icon(icon, size: 17, color: foreground),
               const SizedBox(width: 7),
             ],
             Text(
@@ -60,11 +61,11 @@ class GlassButton extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.15,
-                color: primary ? Colors.white : foreground,
+                color: foreground,
                 shadows: primary
                     ? [
                         Shadow(
-                          color: Colors.black.withAlpha(isDark ? 70 : 45),
+                          color: Colors.black.withAlpha(isDarkAccent ? 80 : 22),
                           blurRadius: 8,
                           offset: const Offset(0, 1),
                         ),
@@ -79,7 +80,7 @@ class GlassButton extends StatelessWidget {
   }
 }
 
-/// 玻璃拟态图标按钮，与 [GlassButton] 共用材质与交互态。
+/// 玻璃图标按钮：同样基于 [GlassContainer]，用于打开番茄钟与关闭悬浮窗。
 class GlassIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
@@ -97,7 +98,7 @@ class GlassIconButton extends StatelessWidget {
     required this.semanticLabel,
     this.accent,
     this.primary = false,
-    this.size = 34,
+    this.size = 38,
     this.iconSize = 17,
     this.borderRadius,
   });
@@ -105,30 +106,24 @@ class GlassIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tint = accent ?? scheme.primary;
+    final base = accent ?? scheme.primary;
+    final isDarkAccent = ThemeData.estimateBrightnessForColor(base) == Brightness.dark;
+    final foreground = primary
+        ? (isDarkAccent ? Colors.white : const Color(0xFF06232C))
+        : scheme.onSurface;
     return _GlassButtonSurface(
       onTap: onPressed,
-      accent: tint,
+      accent: base,
       primary: primary,
+      foreground: foreground,
       height: size,
       padding: EdgeInsets.zero,
       semanticLabel: semanticLabel,
-      borderRadius: borderRadius ?? BorderRadius.circular(size * 0.4),
+      borderRadius: borderRadius ?? DesignTokens.borderRadiusMedium(),
       child: SizedBox(
         width: size,
         height: size,
-        child: Center(
-          child: Icon(
-            icon,
-            size: iconSize,
-            color: primary
-                ? Colors.white
-                : (isDark
-                      ? Colors.white.withAlpha(230)
-                      : scheme.onSurface.withAlpha(220)),
-          ),
-        ),
+        child: Center(child: Icon(icon, size: iconSize, color: foreground)),
       ),
     );
   }
@@ -139,6 +134,7 @@ class _GlassButtonSurface extends StatefulWidget {
   final VoidCallback? onTap;
   final Color accent;
   final bool primary;
+  final Color foreground;
   final double height;
   final EdgeInsetsGeometry padding;
   final String semanticLabel;
@@ -149,6 +145,7 @@ class _GlassButtonSurface extends StatefulWidget {
     required this.onTap,
     required this.accent,
     required this.primary,
+    required this.foreground,
     required this.height,
     required this.padding,
     required this.semanticLabel,
@@ -167,88 +164,25 @@ class _GlassButtonSurfaceState extends State<_GlassButtonSurface> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final accent = widget.accent;
-    final boost = _hovered ? 18 : 0;
-
-    final Color topColor;
-    final Color bottomColor;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color glassColor;
+    final double opacity;
+    final Color borderColor;
     if (widget.primary) {
-      final base = isDark ? const Color(0xFF0B181F) : Colors.white;
-      topColor = Color.alphaBlend(
-        accent.withAlpha((isDark ? 205 : 232) + (_hovered ? 12 : 0)),
-        base,
-      );
-      bottomColor = Color.alphaBlend(
-        accent.withAlpha(isDark ? 142 : 188),
-        base,
-      );
+      glassColor = widget.accent;
+      opacity = isDark
+          ? (_hovered ? 0.86 : 0.78)
+          : (_hovered ? 0.92 : 0.84);
+      borderColor = Colors.white.withAlpha(isDark ? 96 : 160);
     } else {
-      topColor = _pressed
-          ? Color.alphaBlend(
-              accent.withAlpha(42),
-              isDark
-                  ? Colors.white.withAlpha(23)
-                  : Colors.white.withAlpha(112),
-            )
-          : isDark
-          ? Colors.white.withAlpha(23 + boost)
-          : Colors.white.withAlpha(112 + boost);
-      bottomColor = _pressed
-          ? Color.alphaBlend(
-              accent.withAlpha(26),
-              isDark
-                  ? Colors.white.withAlpha(9)
-                  : Colors.white.withAlpha(56),
-            )
-          : isDark
-          ? Colors.white.withAlpha(9 + boost ~/ 2)
-          : Colors.white.withAlpha(56 + boost ~/ 2);
+      glassColor = Colors.white;
+      opacity = isDark
+          ? (_pressed ? 0.06 : (_hovered ? 0.18 : 0.11))
+          : (_pressed ? 0.28 : (_hovered ? 0.48 : 0.34));
+      borderColor = Colors.white.withAlpha(
+        isDark ? (_hovered ? 70 : 42) : (_hovered ? 235 : 190),
+      );
     }
-
-    final borderColor = widget.primary
-        ? Colors.white.withAlpha(isDark ? 100 : 185)
-        : _hovered
-        ? Colors.white.withAlpha(isDark ? 86 : 235)
-        : isDark
-        ? Colors.white.withAlpha(48)
-        : Colors.white.withAlpha(215);
-
-    final shadows = widget.primary
-        ? [
-            BoxShadow(
-              color: accent.withAlpha(isDark ? 92 : 78),
-              blurRadius: 18,
-              spreadRadius: -5,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: Colors.black.withAlpha(isDark ? 64 : 22),
-              blurRadius: 10,
-              spreadRadius: -4,
-              offset: const Offset(0, 3),
-            ),
-          ]
-        : [
-            BoxShadow(
-              color: Colors.black.withAlpha(isDark ? 42 : 18),
-              blurRadius: 12,
-              spreadRadius: -5,
-              offset: const Offset(0, 4),
-            ),
-          ];
-
-    final gloss = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [
-        Colors.white.withAlpha(isDark ? 33 : 100),
-        Colors.white.withAlpha(0),
-      ],
-      stops: const [0.0, 0.52],
-    );
-
     return Semantics(
       button: true,
       enabled: _enabled,
@@ -274,37 +208,16 @@ class _GlassButtonSurfaceState extends State<_GlassButtonSurface> {
             child: AnimatedOpacity(
               opacity: _enabled ? 1.0 : 0.42,
               duration: const Duration(milliseconds: 160),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 170),
-                curve: Curves.easeOut,
-                constraints: BoxConstraints(minHeight: widget.height),
-                decoration: BoxDecoration(
-                  borderRadius: widget.borderRadius,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [topColor, bottomColor],
-                  ),
-                  border: Border.all(color: borderColor, width: 1),
-                  boxShadow: shadows,
-                ),
-                child: ClipRRect(
-                  borderRadius: widget.borderRadius,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(gradient: gloss),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: widget.padding,
-                        child: Center(child: widget.child),
-                      ),
-                    ],
-                  ),
+              child: GlassContainer(
+                color: glassColor,
+                opacity: opacity,
+                blur: 12,
+                borderRadius: widget.borderRadius,
+                border: Border.all(color: borderColor, width: 1),
+                padding: widget.padding,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: widget.height),
+                  child: Center(child: widget.child),
                 ),
               ),
             ),

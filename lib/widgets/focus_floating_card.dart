@@ -1,8 +1,10 @@
-import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
+
 import '../i18n/i18n.dart';
 import '../providers/pomodoro_provider.dart';
+import '../theme/design_tokens.dart';
 import 'glass/glass_button.dart';
+import 'glass/glass_container.dart';
 
 /// 悬浮窗展示所需的专注状态快照。
 class FocusFloatingData {
@@ -86,7 +88,9 @@ class FocusFloatingData {
   };
 }
 
-/// 玻璃质感悬浮卡片：同时用于桌面原生透明置顶窗与应用内可拖动悬浮窗。
+/// 沿用应用现有的玻璃拟态语言（[GlassContainer] + DesignTokens）的专注悬浮卡片。
+/// 原生窗口由系统 Acrylic 采样桌面内容，卡片本身保持半透明；
+/// Web/移动端应用内悬浮时由 [GlassContainer] 的 BackdropFilter 模糊背后的页面。
 class FocusFloatingCard extends StatelessWidget {
   final FocusFloatingData data;
   final VoidCallback? onClose;
@@ -160,12 +164,11 @@ class FocusFloatingCard extends StatelessWidget {
       toggleIcon = Icons.play_arrow_rounded;
     }
 
-    final primaryText = isDark ? Colors.white : const Color(0xFF0B1F29);
+    final primaryText = isDark ? Colors.white : const Color(0xFF10242C);
     final secondaryText = isDark
-        ? Colors.white.withAlpha(175)
-        : const Color(0xFF294552);
+        ? Colors.white.withAlpha(180)
+        : const Color(0xFF36505C);
     final taskAccent = data.hasBoundTask ? accent : secondaryText;
-    final radius = BorderRadius.circular(28);
 
     final header = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -181,34 +184,15 @@ class FocusFloatingCard extends StatelessWidget {
             Icon(
               Icons.drag_indicator_rounded,
               size: 17,
-              color: secondaryText.withAlpha(isDark ? 135 : 150),
+              color: secondaryText.withAlpha(isDark ? 140 : 150),
             ),
-            const SizedBox(width: 4),
-            Container(
-              width: 25,
-              height: 25,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(9),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    accent.withAlpha(isDark ? 70 : 55),
-                    accent.withAlpha(isDark ? 24 : 16),
-                  ],
-                ),
-                border: Border.all(
-                  color: accent.withAlpha(isDark ? 115 : 95),
-                  width: 0.8,
-                ),
-              ),
-              child: Icon(
-                Icons.picture_in_picture_alt_rounded,
-                size: 14,
-                color: isDark ? const Color(0xFFB8ECFC) : accent,
-              ),
+            const SizedBox(width: 6),
+            Icon(
+              Icons.picture_in_picture_alt_rounded,
+              size: 16,
+              color: isDark ? const Color(0xFF9EE8FA) : accent,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 7),
             Expanded(
               child: Text(
                 i18n.focusFloatingTitle,
@@ -217,7 +201,7 @@ class FocusFloatingCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
+                  letterSpacing: 0.3,
                   color: secondaryText,
                 ),
               ),
@@ -227,115 +211,103 @@ class FocusFloatingCard extends StatelessWidget {
               icon: Icons.close_rounded,
               onPressed: onClose,
               semanticLabel: i18n.focusFloatingHide,
-              size: 28,
-              iconSize: 15,
               accent: accent,
-              borderRadius: BorderRadius.circular(10),
+              size: 30,
+              iconSize: 16,
+              borderRadius: BorderRadius.circular(DesignTokens.radiusSmall + 2),
             ),
           ],
         ),
       ),
     );
 
-    final taskPanel = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withAlpha(isDark ? 26 : 140),
-            Colors.white.withAlpha(isDark ? 8 : 70),
-          ],
-        ),
-        border: Border.all(
-          color: Colors.white.withAlpha(isDark ? 38 : 190),
-          width: 0.8,
-        ),
+    final taskPanel = GlassContainer(
+      color: isDark ? Colors.white : Colors.black,
+      opacity: isDark ? 0.065 : 0.05,
+      blur: 10,
+      borderRadius: DesignTokens.borderRadiusMedium(),
+      border: Border.all(
+        color: isDark
+            ? Colors.white.withAlpha(30)
+            : const Color(0x1A0B2833),
+        width: 0.8,
       ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              color: taskAccent.withAlpha(isDark ? 38 : 28),
-              border: Border.all(
-                color: taskAccent.withAlpha(isDark ? 85 : 70),
-                width: 0.8,
-              ),
+          GlassContainer(
+            color: taskAccent,
+            opacity: isDark ? 0.14 : 0.12,
+            blur: 8,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: taskAccent.withAlpha(isDark ? 76 : 70),
+              width: 0.8,
             ),
-            child: Icon(
-              data.hasBoundTask
-                  ? Icons.task_alt_rounded
-                  : Icons.link_off_rounded,
-              size: 16,
-              color: taskAccent,
+            padding: EdgeInsets.zero,
+            child: SizedBox(
+              width: 30,
+              height: 30,
+              child: Icon(
+                data.hasBoundTask
+                    ? Icons.task_alt_rounded
+                    : Icons.link_off_rounded,
+                size: 16,
+                color: taskAccent,
+              ),
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  data.hasBoundTask
+                      ? data.taskTitle!.trim()
+                      : i18n.focusFloatingNoTask,
+                  key: const ValueKey('focus-floating-task-title'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                    color: data.hasBoundTask ? primaryText : secondaryText,
+                  ),
+                ),
+                if (!data.hasBoundTask) ...[
+                  const SizedBox(height: 3),
                   Text(
-                    data.hasBoundTask
-                        ? data.taskTitle!.trim()
-                        : i18n.focusFloatingNoTask,
-                    key: const ValueKey('focus-floating-task-title'),
+                    i18n.focusFloatingNoTaskHint,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                      letterSpacing: 0.1,
-                      color: data.hasBoundTask ? primaryText : secondaryText,
+                      fontSize: 10.8,
+                      height: 1.25,
+                      color: secondaryText,
                     ),
                   ),
-                  if (!data.hasBoundTask) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      i18n.focusFloatingNoTaskHint,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.8,
-                        height: 1.25,
-                        color: secondaryText,
-                      ),
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
           ),
         ],
       ),
     );
 
-    final statusPill = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent.withAlpha(isDark ? 52 : 38),
-            accent.withAlpha(isDark ? 20 : 14),
-          ],
-        ),
-        border: Border.all(
-          color: accent.withAlpha(isDark ? 110 : 90),
-          width: 0.8,
-        ),
+    final statusPill = GlassContainer(
+      color: accent,
+      opacity: isDark ? 0.16 : 0.14,
+      blur: 8,
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(
+        color: accent.withAlpha(isDark ? 105 : 85),
+        width: 0.8,
       ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -346,7 +318,7 @@ class FocusFloatingCard extends StatelessWidget {
               shape: BoxShape.circle,
               color: accent,
               boxShadow: [
-                BoxShadow(color: accent.withAlpha(130), blurRadius: 6),
+                BoxShadow(color: accent.withAlpha(120), blurRadius: 6),
               ],
             ),
           ),
@@ -358,9 +330,7 @@ class FocusFloatingCard extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.2,
-              color: isDark
-                  ? Color.lerp(accent, Colors.white, 0.25)!
-                  : accent,
+              color: isDark ? Color.lerp(accent, Colors.white, 0.25)! : accent,
             ),
           ),
         ],
@@ -388,7 +358,7 @@ class FocusFloatingCard extends StatelessWidget {
                   color: primaryText,
                   shadows: [
                     Shadow(
-                      color: Colors.black.withAlpha(isDark ? 90 : 22),
+                      color: Colors.black.withAlpha(isDark ? 90 : 24),
                       blurRadius: 12,
                       offset: const Offset(0, 2),
                     ),
@@ -411,9 +381,7 @@ class FocusFloatingCard extends StatelessWidget {
           children: [
             Positioned.fill(
               child: ColoredBox(
-                color: isDark
-                    ? Colors.white.withAlpha(26)
-                    : Colors.black.withAlpha(20),
+                color: primaryText.withAlpha(isDark ? 24 : 20),
               ),
             ),
             FractionallySizedBox(
@@ -426,14 +394,11 @@ class FocusFloatingCard extends StatelessWidget {
                   gradient: LinearGradient(
                     colors: [
                       accent,
-                      Color.lerp(accent, Colors.white, 0.42)!,
+                      Color.lerp(accent, Colors.white, 0.38)!,
                     ],
                   ),
                   boxShadow: [
-                    BoxShadow(
-                      color: accent.withAlpha(130),
-                      blurRadius: 8,
-                    ),
+                    BoxShadow(color: accent.withAlpha(120), blurRadius: 8),
                   ],
                 ),
               ),
@@ -453,7 +418,7 @@ class FocusFloatingCard extends StatelessWidget {
           accent: accent,
           size: 40,
           iconSize: 17,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: DesignTokens.borderRadiusMedium(),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -471,124 +436,33 @@ class FocusFloatingCard extends StatelessWidget {
       ],
     );
 
-    // Material 透明容器：提供正常的 Material 文字基准样式，避免脱离 Navigator 时
-    // 继承 Flutter 兜底 DefaultTextStyle 的黄色双下划线。
     return Material(
       type: MaterialType.transparency,
-      child: Container(
+      child: GlassContainer(
         key: const ValueKey('focus-floating-card'),
-        constraints: const BoxConstraints(maxWidth: 336),
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(isDark ? 105 : 42),
-              blurRadius: 28,
-              spreadRadius: -4,
-              offset: const Offset(0, 10),
-            ),
+        color: isDark ? Colors.black : Colors.white,
+        opacity: isDark ? 0.26 : 0.48,
+        blur: 20,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
+        border: Border.all(
+          color: Colors.white.withAlpha(isDark ? 46 : 205),
+          width: 1,
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            const SizedBox(height: 10),
+            taskPanel,
+            const SizedBox(height: 12),
+            timerRow,
+            const SizedBox(height: 10),
+            progressBar,
+            const SizedBox(height: 12),
+            actionRow,
           ],
-        ),
-        child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? const [Color(0xDB1A2B34), Color(0xC70B171E)]
-                    : const [Color(0xE8FFFFFF), Color(0xC9E8F5FA)],
-              ),
-              border: Border.all(
-                color: Colors.white.withAlpha(isDark ? 58 : 220),
-                width: 1,
-              ),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  top: -70,
-                  right: -44,
-                  child: IgnorePointer(
-                    child: Container(
-                      width: 190,
-                      height: 150,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            accent.withAlpha(isDark ? 78 : 46),
-                            accent.withAlpha(0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: -58,
-                  bottom: -82,
-                  child: IgnorePointer(
-                    child: Container(
-                      width: 170,
-                      height: 150,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            const Color(0xFF5B8CFF).withAlpha(
-                              isDark ? 42 : 24,
-                            ),
-                            const Color(0xFF5B8CFF).withAlpha(0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.white.withAlpha(isDark ? 30 : 96),
-                            Colors.white.withAlpha(0),
-                          ],
-                          stops: const [0.0, 0.42],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 14, 14),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      header,
-                      const SizedBox(height: 10),
-                      taskPanel,
-                      const SizedBox(height: 12),
-                      timerRow,
-                      const SizedBox(height: 10),
-                      progressBar,
-                      const SizedBox(height: 12),
-                      actionRow,
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
         ),
       ),
     );

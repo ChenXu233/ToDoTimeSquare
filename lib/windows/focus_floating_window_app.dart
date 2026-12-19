@@ -8,12 +8,21 @@ import 'package:nativeapi/nativeapi.dart' as na;
 import 'package:window_manager/window_manager.dart';
 import '../i18n/i18n.dart';
 import '../services/focus_floating_protocol.dart';
+import '../theme/design_tokens.dart';
 import '../widgets/focus_floating_card.dart';
+import 'focus_floating_acrylic_stub.dart'
+    if (dart.library.io) 'focus_floating_acrylic_io.dart';
 
 const WindowMethodChannel _controlChannel = WindowMethodChannel(
   focusFloatingControlChannel,
   mode: ChannelMode.unidirectional,
 );
+
+void _applyWindowsBackdrop(Window window, {required bool isDark}) {
+  if (!applyWindowsAcrylic(window, isDark: isDark)) {
+    window.setVisualEffect(VisualEffect.blur);
+  }
+}
 
 /// 在独立的桌面子引擎中运行专注悬浮窗。
 Future<void> runFocusFloatingWindow(String arguments) async {
@@ -76,9 +85,7 @@ void _configureNativeWindow(Window window) {
     // 透明窗口底色：让 DWM / 合成器把窗口下方内容透出来，再由 Flutter 绘制玻璃卡片。
     window.backgroundColor = Colors.transparent.toNative();
     if (Platform.isWindows) {
-      if (!window.setVisualEffect(VisualEffect.acrylic)) {
-        window.setVisualEffect(VisualEffect.blur);
-      }
+      _applyWindowsBackdrop(window, isDark: true);
     } else if (Platform.isMacOS) {
       if (!window.setVisualEffect(VisualEffect.hud)) {
         window.setVisualEffect(VisualEffect.blur);
@@ -115,6 +122,7 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   final GlobalKey _cardKey = GlobalKey();
   Size? _lastWindowSize;
   bool _windowShown = false;
+  bool? _appliedDark;
 
   @override
   void initState() {
@@ -167,7 +175,6 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   }
 
   Future<void> _close() async {
-    widget.window?.hide();
     await _send('closeFloating');
   }
 
@@ -179,6 +186,10 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     if (!mounted) return;
     final window = widget.window;
     if (window == null) return;
+    if (Platform.isWindows && _appliedDark != _data.isDark) {
+      _appliedDark = _data.isDark;
+      _applyWindowsBackdrop(window, isDark: _data.isDark);
+    }
     final box = _cardKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final size = Size(
@@ -192,6 +203,9 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     if (!_windowShown) {
       _windowShown = true;
       window.show();
+      if (Platform.isWindows) {
+        _applyWindowsBackdrop(window, isDark: _data.isDark);
+      }
     }
   }
 
@@ -201,7 +215,7 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
       if (!useInputShape && !na.Window.isShapeSupported()) return;
       final shape = na.WindowShape.create();
       if (shape == null) return;
-      for (final point in _roundedRectPoints(size, 28)) {
+      for (final point in _roundedRectPoints(size, DesignTokens.radiusLarge)) {
         shape.addPoint(na.Point(x: point.dx, y: point.dy));
       }
       if (useInputShape) {
@@ -278,20 +292,23 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
       home: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         primary: false,
-        child: FocusFloatingCard(
-          key: _cardKey,
-          data: _data,
-          onClose: () => unawaited(_close()),
-          onToggleTimer: () => unawaited(_toggleTimer()),
-          onOpenPomodoro: () => unawaited(_openPomodoro()),
-          onPanStart: (_) {
-            if (!kIsWeb &&
-                (Platform.isWindows ||
-                    Platform.isMacOS ||
-                    Platform.isLinux)) {
-              widget.window?.startDragging();
-            }
-          },
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: FocusFloatingCard(
+            key: _cardKey,
+            data: _data,
+            onClose: () => unawaited(_close()),
+            onToggleTimer: () => unawaited(_toggleTimer()),
+            onOpenPomodoro: () => unawaited(_openPomodoro()),
+            onPanStart: (_) {
+              if (!kIsWeb &&
+                  (Platform.isWindows ||
+                      Platform.isMacOS ||
+                      Platform.isLinux)) {
+                widget.window?.startDragging();
+              }
+            },
+          ),
         ),
       ),
     );

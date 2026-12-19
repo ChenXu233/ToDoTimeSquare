@@ -48,6 +48,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
+  // Flutter 3.50.x Windows multi-engine Impeller/ANGLE can race in the shared
+  // StateManager11 and crash (flutter/flutter#197347). Use Skia until the
+  // upstream fix ships in a stable Flutter release.
+  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+
   // TODO: Remove this.
   // This forces Flutter to use a separate thread for Dart.
   // This mode will be removed in a future version of Flutter.
