@@ -1,7 +1,8 @@
 name: Deploy Server (Web + Rust)
 
-# Builds everything on GitHub-hosted runners, pushes one container image to GHCR,
-# then only pulls + restarts it over SSH on the Aliyun server. No compilation happens on the server.
+# Builds everything on GitHub-hosted runners, archives the image in GHCR, and ships the
+# prebuilt image straight to the Aliyun server over SSH (docker load).
+# Nothing is compiled on the production server.
 
 on:
   push:
@@ -35,12 +36,13 @@ env:
   DEPLOY_DIR: /opt/todotime
 
 jobs:
-  build-and-push:
-    name: Build web + Rust image and push to GHCR
+  build-and-deploy:
+    name: Build web + Rust image and deploy to Aliyun
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    outputs:
-      image_tag: ${{ steps.meta.outputs.tag }}
+    timeout-minutes: 60
+    environment:
+      name: production
+      url: https://todotime.chenxu233.cn
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -86,29 +88,29 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push image (Rust embeds Flutter web)
+      - name: Build image (Flutter web embedded in Rust binary)
         uses: docker/build-push-action@v6
         with:
           context: backend-rs
           file: backend-rs/Dockerfile
-          push: true
+          load: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy:
-    name: Pull prebuilt image and restart on Aliyun
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: production
-      url: https://todotime.chenxu233.cn
-    steps:
-      - name: Checkout deploy manifests
-        uses: actions/checkout@v4
+      - name: Archive image in GHCR
+        run: |
+          set -euo pipefail
+          docker push "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.tag }}"
+          docker push "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+
+      - name: Export image for transfer
+        run: |
+          set -euo pipefail
+          docker save "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.tag }}" "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest" | gzip -1 > /tmp/todotime-image.tar.gz
+          ls -lh /tmp/todotime-image.tar.gz
 
       - name: Configure SSH
         env:
@@ -122,6 +124,16 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
+      - name: Upload prebuilt image to server
+        env:
+          SSH_HOST: ${{ vars.ALIYUN_SSH_HOST }}
+          SSH_USER: ${{ vars.ALIYUN_SSH_USER }}
+          SSH_PORT: ${{ vars.ALIYUN_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          gunzip -c /tmp/todotime-image.tar.gz | ssh -i ~/.ssh/aliyun_deploy -p "${SSH_PORT}" -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes "${SSH_USER}@${SSH_HOST}" "docker load"
+          ssh -i ~/.ssh/aliyun_deploy -p "${SSH_PORT}" -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes "${SSH_USER}@${SSH_HOST}" "docker image inspect '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.tag }}' --format 'loaded {{.Id}} size={{.Size}}'"
+
       - name: Upload compose stack
         env:
           SSH_HOST: ${{ vars.ALIYUN_SSH_HOST }}
@@ -129,31 +141,30 @@ jobs:
           SSH_PORT: ${{ vars.ALIYUN_SSH_PORT }}
         run: |
           set -euo pipefail
-          SSH_OPTS=(-i ~/.ssh/aliyun_deploy -P "${SSH_PORT}" -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes)
+          SSH_BASE=(-i ~/.ssh/aliyun_deploy -P "${SSH_PORT}" -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes)
           ssh -i ~/.ssh/aliyun_deploy -p "${SSH_PORT}" -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes "${SSH_USER}@${SSH_HOST}" "mkdir -p ${DEPLOY_DIR}/data && chown 65532:65532 ${DEPLOY_DIR}/data"
-          scp "${SSH_OPTS[@]}" deploy/server/docker-compose.yml deploy/server/Caddyfile "${SSH_USER}@${SSH_HOST}:${DEPLOY_DIR}/"
+          scp "${SSH_BASE[@]}" deploy/server/docker-compose.yml deploy/server/Caddyfile "${SSH_USER}@${SSH_HOST}:${DEPLOY_DIR}/"
 
-      - name: Pull image and restart containers (no build on server)
+      - name: Activate release on server (pull-free, no build)
         env:
           SSH_HOST: ${{ vars.ALIYUN_SSH_HOST }}
           SSH_USER: ${{ vars.ALIYUN_SSH_USER }}
           SSH_PORT: ${{ vars.ALIYUN_SSH_PORT }}
-          IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
           ssh -i ~/.ssh/aliyun_deploy -p "${SSH_PORT}" -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o StrictHostKeyChecking=yes "${SSH_USER}@${SSH_HOST}" bash -s <<REMOTE
           set -euo pipefail
           cd ${DEPLOY_DIR}
           export IMAGE_TAG='${IMAGE_TAG}'
-          docker compose pull backend
           docker compose up -d --remove-orphans --force-recreate
           docker compose ps
           for i in \$(seq 1 15); do
             if curl -fsS http://127.0.0.1:3210/health; then break; fi
             sleep 2
           done
+          echo
           curl -fsS http://127.0.0.1:3210/health
           echo
           docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}' todotime-backend todotime-caddy
           REMOTE
-

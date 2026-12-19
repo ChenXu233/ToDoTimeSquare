@@ -6,6 +6,8 @@
 services:
   backend:
     image: ghcr.io/chenxu233/todotime-backend:${IMAGE_TAG:-latest}
+    # CI copies the prebuilt image over SSH with docker load; never pull from a registry on the server.
+    pull_policy: never
     container_name: todotime-backend
     restart: unless-stopped
     environment:
