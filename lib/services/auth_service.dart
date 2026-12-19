@@ -7,7 +7,13 @@ import '../models/auth/user.dart';
 
 /// 可配置的服务器地址
 class AuthServiceConfig {
-  static String baseUrl = 'http://localhost:8000';
+  /// 编译期可通过 --dart-define=TODOTIME_API_BASE=https://your.domain 覆盖，
+  /// 未指定时保持本地开发默认值。
+  static const String _defaultBaseUrl = String.fromEnvironment(
+    'TODOTIME_API_BASE',
+    defaultValue: 'http://localhost:8000',
+  );
+  static String baseUrl = _defaultBaseUrl;
   static const Duration timeout = Duration(seconds: 30);
 
   /// 更新服务器地址
@@ -17,7 +23,7 @@ class AuthServiceConfig {
 
   /// 重置为默认地址
   static void resetBaseUrl() {
-    baseUrl = 'http://localhost:8000';
+    baseUrl = _defaultBaseUrl;
   }
 }
 

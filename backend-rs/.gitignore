@@ -1,0 +1,3 @@
+/target
+/web_dist/*
+!/web_dist/index.html

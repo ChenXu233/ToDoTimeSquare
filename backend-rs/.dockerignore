@@ -1,0 +1,6 @@
+target
+.git
+tests
+*.md
+.env
+

@@ -19,7 +19,10 @@ class SyncSettingsProvider with ChangeNotifier {
   static const String _autoSyncKey = 'sync_auto_sync';
   static const String _lastSyncTimestampKey = 'last_sync_timestamp';
   static const String _deviceIdKey = 'device_id';
-  static const String _defaultServerUrl = 'http://localhost:8000';
+  static const String _defaultServerUrl = String.fromEnvironment(
+    'TODOTIME_API_BASE',
+    defaultValue: 'http://localhost:8000',
+  );
 
   final String defaultServerUrl = _defaultServerUrl;
 

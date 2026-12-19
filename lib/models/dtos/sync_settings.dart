@@ -4,7 +4,10 @@ class SyncSettings {
   final String baseUrl;
 
   /// 默认服务器地址
-  static const String defaultServerUrl = 'http://localhost:8000';
+  static const String defaultServerUrl = String.fromEnvironment(
+    'TODOTIME_API_BASE',
+    defaultValue: 'http://localhost:8000',
+  );
 
   const SyncSettings({
     this.baseUrl = defaultServerUrl,

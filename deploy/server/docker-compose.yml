@@ -1,0 +1,67 @@
+# Production stack for https://todotime.chenxu233.cn
+# - Server never compiles: it only pulls the prebuilt image from GHCR.
+# - 1Panel OpenResty owns public 80/443 and proxies this domain to 127.0.0.1:3210.
+# - Caddy (32MB cap) sits in front of the Rust server (20MB cap) on a private network.
+# - Hard memory caps: backend 20MB + caddy 32MB = 52MB total (< 60MB budget).
+services:
+  backend:
+    image: ghcr.io/chenxu233/todotime-backend:${IMAGE_TAG:-latest}
+    container_name: todotime-backend
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: production
+      PORT: "8080"
+      HOST: 0.0.0.0
+      DATABASE_PATH: /data/todo_time_square.db
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://todotime.chenxu233.cn}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+    volumes:
+      - ./data:/data
+    expose:
+      - "8080"
+    mem_limit: 20m
+    memswap_limit: 20m
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - todotime
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: todotime-caddy
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:3210:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 32m
+    memswap_limit: 32m
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - todotime
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  todotime:
+    driver: bridge
+
