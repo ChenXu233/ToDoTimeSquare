@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:confetti/confetti.dart';
 import '../../providers/pomodoro_provider.dart';
+import '../../services/focus_floating_window_service.dart';
 import '../../providers/todo_provider.dart';
 import '../../i18n/i18n.dart';
 import '../../models/models.dart' show TaskModel;
@@ -141,6 +142,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
 
     return Consumer<PomodoroProvider>(
       builder: (context, provider, child) {
+        final floatingService = context.watch<FocusFloatingWindowService>();
         final activeTask = _getActiveTask(context, provider);
         // Dynamic background color based on status
         Color bgColor;
@@ -321,6 +323,27 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
                           icon: const Icon(Icons.arrow_back),
                           color: fgColor,
                           onPressed: () => Navigator.pop(context),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          key: const ValueKey('pomodoro-floating-toggle'),
+                          tooltip: floatingService.enabled
+                              ? i18n.focusFloatingHide
+                              : i18n.focusFloatingShow,
+                          icon: Icon(
+                            floatingService.enabled
+                                ? Icons.picture_in_picture_alt_rounded
+                                : Icons.picture_in_picture_alt_outlined,
+                          ),
+                          color: fgColor,
+                          style: floatingService.enabled
+                              ? IconButton.styleFrom(
+                                  backgroundColor: fgColor.withAlpha(30),
+                                )
+                              : null,
+                          onPressed: () => floatingService.setEnabled(
+                            !floatingService.enabled,
+                          ),
                         ),
                         IconButton(
                           icon: Icon(

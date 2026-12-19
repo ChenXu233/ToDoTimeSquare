@@ -872,6 +872,58 @@ class APPi18nZh extends APPi18n {
   String get trayExitApp => '退出应用';
 
   @override
+  String get focusFloatingMode => '悬浮窗模式';
+
+  @override
+  String get focusFloatingDescription =>
+      '在始终置顶的迷你窗口中显示本次专注的任务与倒计时；桌面原生窗口不可用时在应用内显示可拖动的悬浮卡片；未绑定任务时显示“未绑定任务”。';
+
+  @override
+  String get focusFloatingTitle => '专注悬浮窗';
+
+  @override
+  String get focusFloatingNoTask => '未绑定任务';
+
+  @override
+  String get focusFloatingNoTaskHint => '自由专注 · 可在番茄钟页选择任务';
+
+  @override
+  String get focusFloatingStatusFocusing => '专注中';
+
+  @override
+  String get focusFloatingStatusBreak => '休息中';
+
+  @override
+  String get focusFloatingStatusPaused => '已暂停';
+
+  @override
+  String get focusFloatingStatusReady => '准备专注';
+
+  @override
+  String get focusFloatingStatusFinished => '时间到';
+
+  @override
+  String get focusFloatingOpenPomodoro => '打开番茄钟';
+
+  @override
+  String get focusFloatingShow => '显示悬浮窗';
+
+  @override
+  String get focusFloatingHide => '隐藏悬浮窗';
+
+  @override
+  String get focusFloatingStart => '开始计时';
+
+  @override
+  String get focusFloatingPause => '暂停';
+
+  @override
+  String get focusFloatingResume => '继续';
+
+  @override
+  String get focusFloatingStopPrompt => '停止提示';
+
+  @override
   String get dagView => 'DAG 图';
 
   @override

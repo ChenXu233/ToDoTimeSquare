@@ -29,6 +29,10 @@ import 'services/focus_record_service.dart';
 import 'widgets/window/window_title_bar.dart';
 import 'services/notification_service.dart';
 import 'services/desktop_background_service.dart';
+import 'services/focus_floating_window_service.dart';
+import 'windows/focus_floating_window_app.dart';
+import 'widgets/focus_floating_card.dart';
+import 'widgets/focus_floating_overlay.dart';
 import 'widgets/forced_stop_prompt.dart';
 import 'models/database/database_initializer.dart'; // 导入数据库初始化
 
@@ -36,8 +40,12 @@ import 'models/database/database_initializer.dart'; // 导入数据库初始化
 final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
 
-void main() async {
+Future<void> main([List<String> args = const <String>[]]) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 桌面端独立悬浮窗子引擎：只运行迷你专注悬浮窗，不启动主界面/数据库。
+  if (!_isTestEnvironment() && await maybeRunFocusFloatingWindow()) {
+    return;
+  }
   JustAudioMediaKit.ensureInitialized();
   // Do NOT await NotificationService here — initialize it after the app
   // UI is up so failures don't prevent the app from starting.
@@ -61,8 +69,13 @@ void main() async {
       win.alignment = Alignment.center;
       win.title = "Todo Time Square";
       win.show();
-      unawaited(DesktopBackgroundService.instance.initialize());
+      unawaited(() async {
+        await DesktopBackgroundService.instance.initialize();
+        await FocusFloatingWindowService.instance.initialize();
+      }());
     });
+  } else {
+    await FocusFloatingWindowService.instance.initialize();
   }
 
   if (!kIsWeb && Platform.isAndroid) {
@@ -119,6 +132,9 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AISettingsProvider()),
         ChangeNotifierProvider.value(
           value: DesktopBackgroundService.instance,
+        ),
+        ChangeNotifierProvider.value(
+          value: FocusFloatingWindowService.instance,
         ),
         Provider(create: (_) => FocusRecordService()),
         ChangeNotifierProvider(
@@ -184,6 +200,34 @@ class MyApp extends StatelessWidget {
                   tooltip: i18n.appTitle,
                 );
               }
+              final floatingService = FocusFloatingWindowService.instance;
+              floatingService.setActions(
+                onToggleTimer: () async {
+                  final pomodoro = context.read<PomodoroProvider>();
+                  if (pomodoro.isRinging) {
+                    pomodoro.stopAlarm();
+                  } else if (pomodoro.isRunning) {
+                    pomodoro.pauseTimer();
+                  } else {
+                    pomodoro.startTimer();
+                  }
+                },
+                onOpenFocus: () async {
+                  DesktopBackgroundService.instance.showWindow();
+                  appRouter.go('/pomodoro');
+                },
+              );
+              floatingService.setStateBuilder(() {
+                final pomodoro = context.read<PomodoroProvider>();
+                final data = FocusFloatingData.fromPomodoro(pomodoro);
+                final locale = Localizations.maybeLocaleOf(context);
+                return {
+                  ...data.toMap(),
+                  'languageCode': locale?.languageCode,
+                  'isDark':
+                      Theme.of(context).brightness == Brightness.dark,
+                };
+              });
               Widget content = child ?? const SizedBox.shrink();
               final isDesktop = _isDesktopPlatform();
               final isTestEnv = _isTestEnvironment();
@@ -198,7 +242,12 @@ class MyApp extends StatelessWidget {
                   ),
                 );
               }
-              return ForcedStopPromptHost(child: content);
+              return ForcedStopPromptHost(
+                child: FocusFloatingOverlayHost(
+                  onOpenPomodoro: () => appRouter.go('/pomodoro'),
+                  child: content,
+                ),
+              );
             },
           );
         },
