@@ -89,8 +89,8 @@ class FocusFloatingData {
 }
 
 /// 沿用应用现有的玻璃拟态语言（[GlassContainer] + DesignTokens）的专注悬浮卡片。
-/// 原生窗口由系统 Acrylic 采样桌面内容，卡片本身保持半透明；
-/// Web/移动端应用内悬浮时由 [GlassContainer] 的 BackdropFilter 模糊背后的页面。
+/// 卡片本身只使用与应用内弹窗/首页一致的 0.1 透明度与 20 模糊度；
+/// 原生窗口由系统 Acrylic 采样桌面内容，Web/移动端由 BackdropFilter 模糊应用画面。
 class FocusFloatingCard extends StatelessWidget {
   final FocusFloatingData data;
   final VoidCallback? onClose;
@@ -124,6 +124,10 @@ class FocusFloatingCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+
+    final bool inProgress =
+        data.totalSeconds > 0 && data.remainingSeconds < data.totalSeconds;
+    final bool showStatus = data.isRinging || data.isRunning || inProgress;
     final Color accent;
     final String statusLabel;
     if (data.isRinging) {
@@ -139,7 +143,7 @@ class FocusFloatingCard extends StatelessWidget {
     } else if (data.remainingSeconds <= 0) {
       accent = const Color(0xFFFF6B6B);
       statusLabel = i18n.focusFloatingStatusFinished;
-    } else if (data.remainingSeconds < data.totalSeconds) {
+    } else if (inProgress) {
       accent = const Color(0xFFFFB454);
       statusLabel = i18n.focusFloatingStatusPaused;
     } else {
@@ -168,7 +172,6 @@ class FocusFloatingCard extends StatelessWidget {
     final secondaryText = isDark
         ? Colors.white.withAlpha(180)
         : const Color(0xFF36505C);
-    final taskAccent = data.hasBoundTask ? accent : secondaryText;
 
     final header = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -211,7 +214,6 @@ class FocusFloatingCard extends StatelessWidget {
               icon: Icons.close_rounded,
               onPressed: onClose,
               semanticLabel: i18n.focusFloatingHide,
-              accent: accent,
               size: 30,
               iconSize: 16,
               borderRadius: BorderRadius.circular(DesignTokens.radiusSmall + 2),
@@ -223,75 +225,48 @@ class FocusFloatingCard extends StatelessWidget {
 
     final taskPanel = GlassContainer(
       color: isDark ? Colors.white : Colors.black,
-      opacity: isDark ? 0.065 : 0.05,
-      blur: 10,
+      opacity: isDark ? 0.05 : 0.04,
+      blur: 20,
       borderRadius: DesignTokens.borderRadiusMedium(),
       border: Border.all(
         color: isDark
-            ? Colors.white.withAlpha(30)
-            : const Color(0x1A0B2833),
+            ? Colors.white.withAlpha(28)
+            : const Color(0x180B2833),
         width: 0.8,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           GlassContainer(
-            color: taskAccent,
-            opacity: isDark ? 0.14 : 0.12,
-            blur: 8,
+            color: accent,
+            opacity: isDark ? 0.12 : 0.10,
+            blur: 20,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: taskAccent.withAlpha(isDark ? 76 : 70),
+              color: accent.withAlpha(isDark ? 70 : 64),
               width: 0.8,
             ),
             padding: EdgeInsets.zero,
             child: SizedBox(
-              width: 30,
-              height: 30,
-              child: Icon(
-                data.hasBoundTask
-                    ? Icons.task_alt_rounded
-                    : Icons.link_off_rounded,
-                size: 16,
-                color: taskAccent,
-              ),
+              width: 28,
+              height: 28,
+              child: Icon(Icons.task_alt_rounded, size: 15, color: accent),
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  data.hasBoundTask
-                      ? data.taskTitle!.trim()
-                      : i18n.focusFloatingNoTask,
-                  key: const ValueKey('focus-floating-task-title'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                    color: data.hasBoundTask ? primaryText : secondaryText,
-                  ),
-                ),
-                if (!data.hasBoundTask) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    i18n.focusFloatingNoTaskHint,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10.8,
-                      height: 1.25,
-                      color: secondaryText,
-                    ),
-                  ),
-                ],
-              ],
+            child: Text(
+              (data.taskTitle ?? '').trim(),
+              key: const ValueKey('focus-floating-task-title'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+                color: primaryText,
+              ),
             ),
           ),
         ],
@@ -300,11 +275,11 @@ class FocusFloatingCard extends StatelessWidget {
 
     final statusPill = GlassContainer(
       color: accent,
-      opacity: isDark ? 0.16 : 0.14,
-      blur: 8,
+      opacity: isDark ? 0.12 : 0.10,
+      blur: 20,
       borderRadius: BorderRadius.circular(999),
       border: Border.all(
-        color: accent.withAlpha(isDark ? 105 : 85),
+        color: accent.withAlpha(isDark ? 95 : 80),
         width: 0.8,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -314,13 +289,7 @@ class FocusFloatingCard extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent,
-              boxShadow: [
-                BoxShadow(color: accent.withAlpha(120), blurRadius: 6),
-              ],
-            ),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
           ),
           const SizedBox(width: 6),
           Text(
@@ -337,41 +306,43 @@ class FocusFloatingCard extends StatelessWidget {
       ),
     );
 
-    final timerRow = Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _formatTime(data.remainingSeconds),
-                key: const ValueKey('focus-floating-time'),
-                style: TextStyle(
-                  fontSize: 36,
-                  height: 1,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.6,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: primaryText,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black.withAlpha(isDark ? 90 : 24),
-                      blurRadius: 12,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
+    final timerText = Align(
+      alignment: Alignment.centerLeft,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          _formatTime(data.remainingSeconds),
+          key: const ValueKey('focus-floating-time'),
+          style: TextStyle(
+            fontSize: 38,
+            height: 1,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.6,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: primaryText,
+            shadows: [
+              Shadow(
+                color: Colors.black.withAlpha(isDark ? 70 : 16),
+                blurRadius: 10,
+                offset: const Offset(0, 1),
               ),
-            ),
+            ],
           ),
         ),
-        const SizedBox(width: 8),
-        statusPill,
-      ],
+      ),
     );
+
+    final timerRow = showStatus
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: timerText),
+              const SizedBox(width: 8),
+              statusPill,
+            ],
+          )
+        : timerText;
 
     final progressBar = ClipRRect(
       borderRadius: BorderRadius.circular(999),
@@ -397,9 +368,6 @@ class FocusFloatingCard extends StatelessWidget {
                       Color.lerp(accent, Colors.white, 0.38)!,
                     ],
                   ),
-                  boxShadow: [
-                    BoxShadow(color: accent.withAlpha(120), blurRadius: 8),
-                  ],
                 ),
               ),
             ),
@@ -415,7 +383,6 @@ class FocusFloatingCard extends StatelessWidget {
           icon: Icons.open_in_new_rounded,
           onPressed: onOpenPomodoro,
           semanticLabel: i18n.focusFloatingOpenPomodoro,
-          accent: accent,
           size: 40,
           iconSize: 17,
           borderRadius: DesignTokens.borderRadiusMedium(),
@@ -427,7 +394,6 @@ class FocusFloatingCard extends StatelessWidget {
             label: toggleLabel,
             icon: toggleIcon,
             onPressed: onToggleTimer,
-            accent: accent,
             primary: true,
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -441,21 +407,20 @@ class FocusFloatingCard extends StatelessWidget {
       child: GlassContainer(
         key: const ValueKey('focus-floating-card'),
         color: isDark ? Colors.black : Colors.white,
-        opacity: isDark ? 0.26 : 0.48,
+        opacity: 0.1,
         blur: 20,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
-        border: Border.all(
-          color: Colors.white.withAlpha(isDark ? 46 : 205),
-          width: 1,
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 12, 14, 14),
+        // 与 Windows 11 DWM 原生圆角一致，避免 DWM 裁剪与卡片圆角错位露底。
+        borderRadius: DesignTokens.borderRadiusSmall(),
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             header,
-            const SizedBox(height: 10),
-            taskPanel,
+            if (data.hasBoundTask) ...[
+              const SizedBox(height: 10),
+              taskPanel,
+            ],
             const SizedBox(height: 12),
             timerRow,
             const SizedBox(height: 10),

@@ -195,16 +195,17 @@ void main() {
       await service.setEnabled(true);
       await tester.pump();
       expect(find.byKey(const ValueKey('focus-floating-card')), findsOneWidget);
-      expect(find.text('未绑定任务'), findsOneWidget);
+      expect(find.text('未绑定任务'), findsNothing);
       expect(find.text('专注悬浮窗'), findsOneWidget);
       expect(find.byKey(const ValueKey('focus-floating-time')), findsOneWidget);
-      expect(find.text('准备专注'), findsOneWidget);
+      expect(find.text('准备专注'), findsNothing);
+      expect(find.byKey(const ValueKey('focus-floating-status')), findsNothing);
 
       pomodoro.setTask(id: 'task-1', title: '撰写项目周报');
       await tester.pump();
       expect(find.text('撰写项目周报'), findsOneWidget);
       expect(find.text('未绑定任务'), findsNothing);
-      expect(find.text('准备专注'), findsOneWidget);
+      expect(find.text('准备专注'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('focus-floating-toggle')));
       await tester.pump();

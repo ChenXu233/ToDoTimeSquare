@@ -4,11 +4,11 @@ import '../../theme/design_tokens.dart';
 import 'glass_container.dart';
 
 /// 玻璃按钮：复用应用现有的 [GlassContainer] 透明组件，保持与页面卡片一致的设计语言。
+/// 所有按钮均为透明玻璃拟态，不使用实色/高不透明度强调色填充。
 class GlassButton extends StatelessWidget {
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
-  final Color? accent;
   final bool primary;
   final double height;
   final EdgeInsetsGeometry padding;
@@ -19,7 +19,6 @@ class GlassButton extends StatelessWidget {
     required this.label,
     this.icon,
     this.onPressed,
-    this.accent,
     this.primary = false,
     this.height = 40,
     this.padding = const EdgeInsets.symmetric(horizontal: 14),
@@ -30,14 +29,9 @@ class GlassButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final base = accent ?? scheme.primary;
-    final isDarkAccent = ThemeData.estimateBrightnessForColor(base) == Brightness.dark;
-    final foreground = primary
-        ? (isDarkAccent ? Colors.white : const Color(0xFF06232C))
-        : scheme.onSurface;
+    final foreground = scheme.onSurface;
     return _GlassButtonSurface(
       onTap: onPressed,
-      accent: base,
       primary: primary,
       foreground: foreground,
       height: height,
@@ -62,15 +56,6 @@ class GlassButton extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.15,
                 color: foreground,
-                shadows: primary
-                    ? [
-                        Shadow(
-                          color: Colors.black.withAlpha(isDarkAccent ? 80 : 22),
-                          blurRadius: 8,
-                          offset: const Offset(0, 1),
-                        ),
-                      ]
-                    : null,
               ),
             ),
           ],
@@ -85,8 +70,6 @@ class GlassIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
   final String semanticLabel;
-  final Color? accent;
-  final bool primary;
   final double size;
   final double iconSize;
   final BorderRadius? borderRadius;
@@ -96,8 +79,6 @@ class GlassIconButton extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     required this.semanticLabel,
-    this.accent,
-    this.primary = false,
     this.size = 38,
     this.iconSize = 17,
     this.borderRadius,
@@ -106,15 +87,10 @@ class GlassIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final base = accent ?? scheme.primary;
-    final isDarkAccent = ThemeData.estimateBrightnessForColor(base) == Brightness.dark;
-    final foreground = primary
-        ? (isDarkAccent ? Colors.white : const Color(0xFF06232C))
-        : scheme.onSurface;
+    final foreground = scheme.onSurface;
     return _GlassButtonSurface(
       onTap: onPressed,
-      accent: base,
-      primary: primary,
+      primary: false,
       foreground: foreground,
       height: size,
       padding: EdgeInsets.zero,
@@ -132,7 +108,6 @@ class GlassIconButton extends StatelessWidget {
 class _GlassButtonSurface extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
-  final Color accent;
   final bool primary;
   final Color foreground;
   final double height;
@@ -143,7 +118,6 @@ class _GlassButtonSurface extends StatefulWidget {
   const _GlassButtonSurface({
     required this.child,
     required this.onTap,
-    required this.accent,
     required this.primary,
     required this.foreground,
     required this.height,
@@ -165,23 +139,24 @@ class _GlassButtonSurfaceState extends State<_GlassButtonSurface> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color glassColor;
     final double opacity;
     final Color borderColor;
-    if (widget.primary) {
-      glassColor = widget.accent;
-      opacity = isDark
-          ? (_hovered ? 0.86 : 0.78)
-          : (_hovered ? 0.92 : 0.84);
-      borderColor = Colors.white.withAlpha(isDark ? 96 : 160);
-    } else {
-      glassColor = Colors.white;
-      opacity = isDark
-          ? (_pressed ? 0.06 : (_hovered ? 0.18 : 0.11))
-          : (_pressed ? 0.28 : (_hovered ? 0.48 : 0.34));
+    if (isDark) {
+      opacity = _pressed
+          ? 0.06
+          : (_hovered
+                ? (widget.primary ? 0.18 : 0.14)
+                : (widget.primary ? 0.12 : 0.09));
       borderColor = Colors.white.withAlpha(
-        isDark ? (_hovered ? 70 : 42) : (_hovered ? 235 : 190),
+        _hovered ? (widget.primary ? 110 : 82) : (widget.primary ? 74 : 52),
       );
+    } else {
+      opacity = _pressed
+          ? 0.16
+          : (_hovered
+                ? (widget.primary ? 0.44 : 0.34)
+                : (widget.primary ? 0.30 : 0.22));
+      borderColor = Colors.white.withAlpha(_hovered ? 235 : 190);
     }
     return Semantics(
       button: true,
@@ -209,9 +184,9 @@ class _GlassButtonSurfaceState extends State<_GlassButtonSurface> {
               opacity: _enabled ? 1.0 : 0.42,
               duration: const Duration(milliseconds: 160),
               child: GlassContainer(
-                color: glassColor,
+                color: Colors.white,
                 opacity: opacity,
-                blur: 12,
+                blur: 20,
                 borderRadius: widget.borderRadius,
                 border: Border.all(color: borderColor, width: 1),
                 padding: widget.padding,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:todo_time_square/i18n/i18n.dart';
 import 'package:todo_time_square/widgets/focus_floating_card.dart';
 import 'package:todo_time_square/widgets/glass/glass_button.dart';
+import 'package:todo_time_square/widgets/glass/glass_container.dart';
 
 Widget _host(Widget child) => MaterialApp(
   locale: const Locale('zh'),
@@ -102,8 +103,23 @@ void main() {
     ));
     await tester.pump();
     expect(tester.takeException(), isNull);
+    expect(find.text('未绑定任务'), findsNothing);
+    expect(find.byKey(const ValueKey('focus-floating-status')), findsNothing);
     expect(find.byType(GlassButton), findsOneWidget);
     expect(find.byType(GlassIconButton), findsNWidgets(2));
+    final card = tester.widget<GlassContainer>(
+      find.byKey(const ValueKey('focus-floating-card')),
+    );
+    expect(card.opacity, 0.1);
+    expect(card.blur, 20);
+    final button = tester.widget<GlassContainer>(
+      find.descendant(
+        of: find.byKey(const ValueKey('focus-floating-toggle')),
+        matching: find.byType(GlassContainer),
+      ),
+    );
+    expect(button.opacity, lessThan(0.5));
+    expect(button.color, Colors.white);
     final backdrops = tester
         .widgetList<BackdropFilter>(find.byType(BackdropFilter))
         .toList();

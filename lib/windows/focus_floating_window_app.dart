@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io' show Platform;
-import 'dart:math' as math;
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodCall;
@@ -9,7 +8,6 @@ import 'package:nativeapi/nativeapi.dart' as na;
 import 'package:window_manager/window_manager.dart';
 import '../i18n/i18n.dart';
 import '../services/focus_floating_protocol.dart';
-import '../theme/design_tokens.dart';
 import '../widgets/focus_floating_card.dart';
 import 'focus_floating_acrylic_stub.dart'
     if (dart.library.io) 'focus_floating_acrylic_io.dart';
@@ -29,6 +27,7 @@ void _applyWindowsBackdrop(Window window, {required bool isDark}) {
   if (!applyWindowsAcrylic(window, isDark: isDark)) {
     window.setVisualEffect(VisualEffect.blur);
   }
+  applyWindowsRoundedCorners(window);
 }
 
 /// 在独立的桌面子引擎中运行专注悬浮窗。
@@ -231,20 +230,19 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     if (!mounted) return;
     final window = widget.window;
     if (window == null) return;
-    if (Platform.isWindows && _appliedDark != _data.isDark) {
-      _appliedDark = _data.isDark;
-      _applyWindowsBackdrop(window, isDark: _data.isDark);
-    }
     final box = _cardKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final size = Size(
       box.size.width.ceilToDouble(),
       box.size.height.ceilToDouble(),
     );
+    if (Platform.isWindows && _appliedDark != _data.isDark) {
+      _appliedDark = _data.isDark;
+      _applyWindowsBackdrop(window, isDark: _data.isDark);
+    }
     if (_lastWindowSize == size) return;
     _lastWindowSize = size;
     window.setSize(size.toNative(), false);
-    _applyRoundedShape(window, size);
     if (!_windowShown && !_parked) {
       _windowShown = true;
       window.show();
@@ -252,46 +250,6 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
         _applyWindowsBackdrop(window, isDark: _data.isDark);
       }
     }
-  }
-
-  void _applyRoundedShape(Window window, Size size) {
-    try {
-      final useInputShape = na.Window.isInputShapeSupported();
-      if (!useInputShape && !na.Window.isShapeSupported()) return;
-      final shape = na.WindowShape.create();
-      if (shape == null) return;
-      for (final point in _roundedRectPoints(size, DesignTokens.radiusLarge)) {
-        shape.addPoint(na.Point(x: point.dx, y: point.dy));
-      }
-      if (useInputShape) {
-        window.setInputShape(shape);
-      } else {
-        window.setShape(shape);
-      }
-      shape.dispose();
-    } catch (e) {
-      debugPrint('Focus floating window shape failed: $e');
-    }
-  }
-
-  List<Offset> _roundedRectPoints(Size size, double radius) {
-    final points = <Offset>[];
-    const segments = 8;
-    final r = math.min(radius, math.min(size.width, size.height) / 2);
-    void addArc(double cx, double cy, double startAngle) {
-      for (var i = 0; i <= segments; i++) {
-        final angle = startAngle + (math.pi / 2) * (i / segments);
-        points.add(
-          Offset(cx + math.cos(angle) * r, cy + math.sin(angle) * r),
-        );
-      }
-    }
-
-    addArc(size.width - r, r, -math.pi / 2);
-    addArc(size.width - r, size.height - r, 0);
-    addArc(r, size.height - r, math.pi / 2);
-    addArc(r, r, math.pi);
-    return points;
   }
 
   @override
