@@ -2,6 +2,27 @@
 
 ---
 
+## 🩹 V0.11.5
+
+**发布日期:** 2026-12-20
+
+**版本号:** 0.11.4 → 0.11.5
+
+---
+
+## 🐛 修复
+
+- **修复统计页显示“发生错误”、所有统计数字为 0 的问题**：历史数据库（`user_version = 4`）结构不一致——`todos.sort_order` 列已存在、`habits` 缺少 `linked_todo_id`、`sync_metadata_table` 表缺失。旧迁移无条件 `ADD COLUMN sort_order` 直接抛出 `duplicate column name: sort_order`，随后还会因缺失列/表在创建索引时失败；数据库停留在 v4，统计 Provider 初始化失败，只显示通用错误横幅；
+- **数据库迁移改为幂等**：新增列前检查 `PRAGMA table_info`（`todos.sort_order`、`habits.linked_todo_id` 仅在缺失时添加）；补齐缺失的 `task_tags`、`task_tag_relations`、`sync_metadata_table` 表；所有迁移索引改为 `CREATE INDEX IF NOT EXISTS`；现有任务与专注记录完整保留；
+- 新增 v4 结构不一致数据库迁移回归测试；并使用用户真实数据库副本验证：迁移后 `user_version = 6`，统计读取正常（2 次专注、50 分钟、7 个任务、3 个已完成、2 条专注记录）；未修改原数据库文件。
+
+## 🧪 质量
+
+- `flutter analyze` 0 issue；全量测试通过；Windows Release 与 Web Release 构建成功；
+- 本修复不要求用户删除或重建数据库，安装更新并重启应用后会自动补齐结构。
+
+---
+
 ## 🩹 V0.11.4
 
 **发布日期:** 2026-12-20
