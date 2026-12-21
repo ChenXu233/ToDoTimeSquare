@@ -12,6 +12,12 @@ class APPi18nEn extends APPi18n {
   String get appTitle => 'Todo Time Square';
 
   @override
+  String get loading => 'Loading';
+
+  @override
+  String get startupSlowHint => 'First launch can take a moment. Please wait…';
+
+  @override
   String get welcomeMessage => 'Welcome to Todo Time Square';
 
   @override

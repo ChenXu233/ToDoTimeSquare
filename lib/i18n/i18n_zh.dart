@@ -12,6 +12,12 @@ class APPi18nZh extends APPi18n {
   String get appTitle => '流窗拾刻';
 
   @override
+  String get loading => '正在加载';
+
+  @override
+  String get startupSlowHint => '首次启动可能需要一点时间，请稍候…';
+
+  @override
   String get welcomeMessage => '欢迎使用Time ToDo Square';
 
   @override

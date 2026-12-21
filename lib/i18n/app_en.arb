@@ -4,6 +4,8 @@
   "@appTitle": {
     "description": "The title of the application"
   },
+  "loading": "Loading",
+  "startupSlowHint": "First launch can take a moment. Please wait…",
   "welcomeMessage": "Welcome to Todo Time Square",
   "@welcomeMessage": {
     "description": "The welcome message displayed on the application launch"

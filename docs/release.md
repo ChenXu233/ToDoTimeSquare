@@ -2,6 +2,28 @@
 
 ---
 
+## 🔖 V0.11.9
+
+**发布日期:** 2026-12-21
+
+**版本号:** 0.11.8 → 0.11.9
+
+---
+
+## ✨ 启动体验
+
+- **新增 Flutter 启动加载画面**：`main.dart` 新增 `AppStartupGate`，先显示 `StartupLoadingApp` / `StartupLoadingScreen`，首帧后即可播放四色方块脉动标识与加载圆点；数据库迁移和服务初始化在加载画面背后异步完成，完成后 320ms 淡入主界面。启动页包含实时区域无障碍语义、窄屏单列自适应、系统“减少动画”下停用缩放/闪烁，首次启动超过 8 秒显示“首次启动可能需要一点时间，请稍候…”提示；
+- **启动画面品牌形象统一**：Flutter 启动页与 Web 首屏共用同一套四色方块（青绿 / 黄 / 珊瑚 / 红）、圆角玻璃底座、渐变背景与中英文案；新增 `loading`、`startupSlowHint` 国际化文案（正在加载 / Loading，流窗拾刻 / Todo Time Square）；
+- **Web 首屏增强**：`web/index.html` 在 Flutter 引擎下载前就渲染 HTML/CSS 启动画面，支持系统深色模式、浏览器语言判断和 `prefers-reduced-motion`；`flutter-first-frame` 后淡出并在过渡结束移除；30 秒仍未完成时显示错误说明与“重新加载”按钮，`flutter_bootstrap.js` 加载失败触发 `startup-boot-error` 提示，`<noscript>` 给出启用 JavaScript 提示；`web/manifest.json` 的背景色与主题色同步为启动页配色；
+- **Android 原生启动画面适配**：Android 12+ 通过 `values-v31` / `values-night-v31` 启用 `windowSplashScreenAnimatedIcon`，使用 `splash_mark.xml` 四色方块矢量与 `splash_animated_icon.xml` 依次弹出动画（总时长 590ms）；普通与夜间 `launch_background`、`NormalTheme` 窗口背景改为 `@color/launch_background`（浅色 `#E3FFE7` / 深色 `#0F2027`），减少冷启动白闪与主题突变；
+
+## 🧪 质量
+
+- `flutter analyze` 0 issue；全量 268 个测试通过（新增启动页测试覆盖中文窄屏、语义标签、脉动动画多帧无异常、英文慢启动提示从透明到显示）；
+- Web Release 与 Windows Release 本地构建通过；GitHub Actions 多平台 Release 由 `v0.11.9` 标签触发并构建全部平台产物；
+
+---
+
 ## 🔖 V0.11.8
 
 **发布日期:** 2026-12-21

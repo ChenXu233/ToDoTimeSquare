@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与 Web / Flutter 启动画面的渐变起点一致，避免原生窗口白闪。 -->
+    <color name="launch_background">#E3FFE7</color>
+</resources>

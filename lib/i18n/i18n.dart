@@ -100,6 +100,18 @@ abstract class APPi18n {
   /// **'Todo Time Square'**
   String get appTitle;
 
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loading;
+
+  /// No description provided for @startupSlowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'First launch can take a moment. Please wait…'**
+  String get startupSlowHint;
+
   /// The welcome message displayed on the application launch
   ///
   /// In en, this message translates to:

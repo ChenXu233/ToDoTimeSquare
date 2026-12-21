@@ -36,6 +36,7 @@ import 'widgets/focus_floating_overlay.dart';
 import 'widgets/forced_stop_prompt.dart';
 import 'services/windows_message_pump.dart';
 import 'models/database/database_initializer.dart'; // 导入数据库初始化
+import 'screens/startup_loading_screen.dart';
 
 // Global key used to show SnackBars from main when services fail to initialize.
 final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
@@ -47,74 +48,119 @@ Future<void> main([List<String> args = const <String>[]]) async {
   if (!_isTestEnvironment() && await maybeRunFocusFloatingWindow()) {
     return;
   }
-  JustAudioMediaKit.ensureInitialized();
-  // Do NOT await NotificationService here — initialize it after the app
-  // UI is up so failures don't prevent the app from starting.
+  // 先让第一帧尽快出现，后续的数据库、窗口与插件初始化由启动画面背后的
+  // 异步流程完成，避免加载动画只覆盖引擎下载阶段。
+  runApp(const AppStartupGate());
+}
 
-  // 初始化数据库（包含数据迁移）
-  final dbInitResult = await DatabaseInitializer().initialize();
-  if (kDebugMode) {
-    if (dbInitResult.success) {
-      debugPrint('Database initialized successfully: ${dbInitResult.message}');
-    } else {
-      debugPrint('Database initialization failed: ${dbInitResult.message}');
+/// 在启动加载画面与 [MyApp] 之间切换，让初始化期间始终有动画反馈。
+class AppStartupGate extends StatefulWidget {
+  const AppStartupGate({super.key});
+
+  @override
+  State<AppStartupGate> createState() => _AppStartupGateState();
+}
+
+class _AppStartupGateState extends State<AppStartupGate> {
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_bootstrap());
+  }
+
+  Future<void> _bootstrap() async {
+    JustAudioMediaKit.ensureInitialized();
+    // Do NOT await NotificationService here — initialize it after the app
+    // UI is up so failures don't prevent the app from starting.
+
+    final isDesktop = _isDesktopPlatform() && !_isTestEnvironment();
+    if (isDesktop) {
+      doWhenWindowReady(() {
+        final win = appWindow;
+        const initialSize = Size(1280, 720);
+        win.minSize = const Size(480, 800);
+        win.size = initialSize;
+        win.alignment = Alignment.center;
+        win.title = "Todo Time Square";
+        win.show();
+        unawaited(() async {
+          await DesktopBackgroundService.instance.initialize();
+          await FocusFloatingWindowService.instance.initialize();
+        }());
+      });
     }
-  }
 
-  if (_isDesktopPlatform() && !_isTestEnvironment()) {
-    doWhenWindowReady(() {
-      final win = appWindow;
-      const initialSize = Size(1280, 720);
-      win.minSize = const Size(480, 800);
-      win.size = initialSize;
-      win.alignment = Alignment.center;
-      win.title = "Todo Time Square";
-      win.show();
-      unawaited(() async {
-        await DesktopBackgroundService.instance.initialize();
-        await FocusFloatingWindowService.instance.initialize();
-      }());
-    });
-  } else {
-    await FocusFloatingWindowService.instance.initialize();
-  }
-
-  if (!kIsWeb && Platform.isAndroid) {
-    try {
-      await FlutterDisplayMode.setHighRefreshRate();
-    } catch (e) {
-      debugPrint('Error setting high refresh rate: $e');
-    }
-  }
-  runApp(const MyApp());
-
-  if (_isDesktopPlatform() && !_isTestEnvironment()) {
-    // tray_manager 0.9（nativeapi）把托盘宿主窗口建在 Dart UI 线程上，该线程
-    // 默认没有 Win32 消息循环；不抽送的话托盘左右键事件都不会到达。
-    startWindowsUiThreadMessagePump();
-  }
-
-  // Initialize NotificationService after the first frame so that any
-  // initialization failure doesn't block the app. If it fails, show a
-  // SnackBar informing the user that the service is unavailable.
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    () async {
-      try {
-        await NotificationService().init();
-      } catch (e, st) {
-        debugPrint('NotificationService init failed: $e\n$st');
-        final i18n = APPi18n.of(scaffoldMessengerKey.currentContext!);
-        scaffoldMessengerKey.currentState?.showSnackBar(
-          SnackBar(
-            content: Text(
-              i18n?.notificationServiceUnavailable ??
-                  'Notification service unavailable',
-            ),
-          ),
+    // 初始化数据库（包含数据迁移）。此时启动加载画面已经在播放。
+    final dbInitResult = await DatabaseInitializer().initialize();
+    if (kDebugMode) {
+      if (dbInitResult.success) {
+        debugPrint(
+          'Database initialized successfully: ${dbInitResult.message}',
         );
+      } else {
+        debugPrint('Database initialization failed: ${dbInitResult.message}');
       }
-    }();
-  });
+    }
+
+    if (!isDesktop) {
+      await FocusFloatingWindowService.instance.initialize();
+    }
+
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        await FlutterDisplayMode.setHighRefreshRate();
+      } catch (e) {
+        debugPrint('Error setting high refresh rate: $e');
+      }
+    }
+
+    if (!mounted) return;
+    setState(() => _ready = true);
+
+    if (isDesktop) {
+      // tray_manager 0.9（nativeapi）把托盘宿主窗口建在 Dart UI 线程上，该线程
+      // 默认没有 Win32 消息循环；不抽送的话托盘左右键事件都不会到达。
+      startWindowsUiThreadMessagePump();
+    }
+
+    // Initialize NotificationService after the app's first frame so that any
+    // initialization failure doesn't block the app. If it fails, show a
+    // SnackBar informing the user that the service is unavailable.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_initializeNotifications());
+    });
+  }
+
+  Future<void> _initializeNotifications() async {
+    try {
+      await NotificationService().init();
+    } catch (e, st) {
+      debugPrint('NotificationService init failed: $e\n$st');
+      final i18n = APPi18n.of(scaffoldMessengerKey.currentContext!);
+      scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(
+          content: Text(
+            i18n?.notificationServiceUnavailable ??
+                'Notification service unavailable',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 320),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: _ready
+          ? const MyApp(key: ValueKey('main-app'))
+          : const StartupLoadingApp(key: ValueKey('startup-loading')),
+    );
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -137,9 +183,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => TagProvider()),
         ChangeNotifierProvider(create: (_) => SyncSettingsProvider()),
         ChangeNotifierProvider(create: (_) => AISettingsProvider()),
-        ChangeNotifierProvider.value(
-          value: DesktopBackgroundService.instance,
-        ),
+        ChangeNotifierProvider.value(value: DesktopBackgroundService.instance),
         ChangeNotifierProvider.value(
           value: FocusFloatingWindowService.instance,
         ),
@@ -234,8 +278,7 @@ class MyApp extends StatelessWidget {
                 return {
                   ...data.toMap(),
                   'languageCode': locale?.languageCode,
-                  'isDark':
-                      Theme.of(context).brightness == Brightness.dark,
+                  'isDark': Theme.of(context).brightness == Brightness.dark,
                 };
               });
 
@@ -267,8 +310,9 @@ class MyApp extends StatelessWidget {
                           ? i18n.trayCloseFloatingWindow
                           : i18n.trayOpenFloatingWindow,
                       () => unawaited(
-                        FocusFloatingWindowService.instance
-                            .setEnabled(!floatingEnabled),
+                        FocusFloatingWindowService.instance.setEnabled(
+                          !floatingEnabled,
+                        ),
                       ),
                     ),
                     TrayMenuEntry.action(

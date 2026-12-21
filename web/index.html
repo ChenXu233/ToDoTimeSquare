@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -19,20 +19,332 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="流窗拾刻 - 专为P型人格设计的番茄工作法任务管理应用">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#e3ffe7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f2027" media="(prefers-color-scheme: dark)">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="todo_time_square">
+  <meta name="apple-mobile-web-app-title" content="流窗拾刻">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>todo_time_square</title>
+  <title>流窗拾刻 · Todo Time Square</title>
   <link rel="manifest" href="manifest.json">
+
+  <script>
+    // 在首屏绘制前按浏览器语言决定文案，避免出现两种语言同时闪现。
+    (function () {
+      var language = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+      var locale = language.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+      document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+      document.documentElement.setAttribute('data-locale', locale);
+    })();
+  </script>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+      --startup-background: linear-gradient(135deg, #e3ffe7 0%, #d9e7ff 100%);
+      --startup-background-solid: #e3ffe7;
+      --startup-ink: #142a31;
+      --startup-muted: rgba(20, 42, 49, 0.64);
+      --startup-panel: rgba(255, 255, 255, 0.58);
+      --startup-panel-border: rgba(255, 255, 255, 0.84);
+      --startup-panel-shadow: 0 24px 48px -22px rgba(27, 73, 94, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --startup-halo: rgba(255, 255, 255, 0.6);
+      --startup-focus: #1976d2;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --startup-background: linear-gradient(135deg, #0f2027 0%, #203a43 52%, #2c5364 100%);
+        --startup-background-solid: #0f2027;
+        --startup-ink: #f4fbff;
+        --startup-muted: rgba(235, 248, 255, 0.65);
+        --startup-panel: rgba(255, 255, 255, 0.07);
+        --startup-panel-border: rgba(255, 255, 255, 0.14);
+        --startup-panel-shadow: 0 26px 52px -24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        --startup-halo: rgba(95, 206, 255, 0.12);
+        --startup-focus: #7dd3fc;
+      }
+    }
+
+    html { height: 100%; background: var(--startup-background-solid); }
+    body { margin: 0; min-height: 100%; background: var(--startup-background); }
+    html:not([data-locale="zh"]) .i18n-zh { display: none !important; }
+    html[data-locale="zh"] .i18n-en { display: none !important; }
+
+    /* 首帧前由 HTML/CSS 渲染；Flutter 首帧后淡出并移除，期间 Flutter 自己绘制同款启动画面。 */
+    .startup-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: 24px;
+      padding-top: max(24px, env(safe-area-inset-top));
+      padding-right: max(24px, env(safe-area-inset-right));
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      padding-left: max(24px, env(safe-area-inset-left));
+      overflow: hidden;
+      isolation: isolate;
+      background: var(--startup-background);
+      color: var(--startup-ink);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+      text-align: center;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    .startup-loader::before {
+      content: "";
+      position: absolute;
+      inset: -15%;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 44%, var(--startup-halo) 0%, transparent 58%);
+    }
+    .startup-loader--hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .startup-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: min(100%, 420px);
+    }
+    .startup-mark {
+      display: grid;
+      grid-template-columns: repeat(2, 34px);
+      grid-template-rows: repeat(2, 34px);
+      gap: 8px;
+      box-sizing: content-box;
+      padding: 12px;
+      border: 1px solid var(--startup-panel-border);
+      border-radius: 28px;
+      background: var(--startup-panel);
+      box-shadow: var(--startup-panel-shadow);
+    }
+    .startup-tile {
+      border-radius: 11px;
+      animation: startup-tile-pulse 1.5s ease-in-out infinite;
+      will-change: transform, opacity;
+    }
+    .startup-tile:nth-child(1) { --tile-color: #36d6c3; --tile-glow: rgba(54, 214, 195, 0.32); --tile-order: 3; }
+    .startup-tile:nth-child(2) { --tile-color: #ffd044; --tile-glow: rgba(255, 208, 68, 0.3); --tile-order: 2; }
+    .startup-tile:nth-child(3) { --tile-color: #ff8a7c; --tile-glow: rgba(255, 138, 124, 0.3); --tile-order: 0; }
+    .startup-tile:nth-child(4) { --tile-color: #ff4d4d; --tile-glow: rgba(255, 77, 77, 0.3); --tile-order: 1; }
+    .startup-tile {
+      background: var(--tile-color);
+      box-shadow: 0 7px 14px -6px var(--tile-glow);
+      animation-delay: calc(var(--tile-order) * -0.16s);
+    }
+    @keyframes startup-tile-pulse {
+      0%, 100% { transform: scale(0.8); opacity: 0.5; }
+      50% { transform: scale(1.04); opacity: 1; }
+    }
+
+    .startup-title {
+      margin: 28px 0 0;
+      max-width: 100%;
+      font-size: clamp(1.5rem, 5.4vw, 1.75rem);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: 0.12em;
+      text-wrap: balance;
+    }
+    html[data-locale="en"] .startup-title { letter-spacing: 0.02em; }
+    .startup-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 10px 0 0;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      letter-spacing: 0.04em;
+      color: var(--startup-muted);
+    }
+    .startup-dots { display: inline-flex; align-items: center; gap: 4px; }
+    .startup-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: startup-dot-pulse 1.5s ease-in-out infinite;
+    }
+    .startup-dot:nth-child(1) { animation-delay: -0.32s; }
+    .startup-dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes startup-dot-pulse {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 1; }
+    }
+
+    .startup-hint {
+      max-width: 28em;
+      margin: 24px 0 0;
+      font-size: 0.8125rem;
+      line-height: 1.65;
+      color: var(--startup-muted);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    .startup-loader--slow .startup-hint { opacity: 1; visibility: visible; }
+
+    .startup-timeout {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      max-width: 30em;
+      margin-top: 24px;
+      font-size: 0.8125rem;
+      line-height: 1.65;
+      color: var(--startup-muted);
+    }
+    .startup-loader--timeout .startup-timeout { display: flex; }
+    .startup-loader--timeout .startup-hint { display: none; }
+    .startup-reload {
+      appearance: none;
+      border: 1px solid var(--startup-panel-border);
+      border-radius: 999px;
+      padding: 10px 24px;
+      font: inherit;
+      font-weight: 600;
+      color: var(--startup-ink);
+      background: var(--startup-panel);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .startup-reload:hover { background: rgba(255, 255, 255, 0.78); }
+    .startup-reload:active { transform: scale(0.97); }
+    .startup-reload:focus-visible { outline: 2px solid var(--startup-focus); outline-offset: 3px; }
+    .startup-noscript {
+      position: fixed;
+      right: 0;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      left: 0;
+      z-index: 10000;
+      margin: 0;
+      padding: 0 24px;
+      color: var(--startup-muted);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    @media (max-height: 460px) {
+      .startup-mark {
+        grid-template-columns: repeat(2, 26px);
+        grid-template-rows: repeat(2, 26px);
+        gap: 6px;
+        padding: 10px;
+        border-radius: 22px;
+      }
+      .startup-tile { border-radius: 8px; }
+      .startup-title { margin-top: 18px; font-size: 1.35rem; }
+      .startup-hint { margin-top: 14px; }
+    }
+
+    /* 系统开启“减少动画”时保留完整标识与文字反馈，不做缩放/闪烁。 */
+    @media (prefers-reduced-motion: reduce) {
+      .startup-loader, .startup-hint, .startup-reload { transition: none; }
+      .startup-tile { animation: none; transform: none; opacity: 1; will-change: auto; }
+      .startup-dot { animation: none; opacity: 0.75; }
+    }
+  </style>
 </head>
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+  <div id="startup-loader" class="startup-loader" role="status" aria-live="polite">
+    <div class="startup-content">
+      <div class="startup-mark" aria-hidden="true">
+        <span class="startup-tile"></span>
+        <span class="startup-tile"></span>
+        <span class="startup-tile"></span>
+        <span class="startup-tile"></span>
+      </div>
+      <p class="startup-title">
+        <span class="i18n-zh">流窗拾刻</span>
+        <span class="i18n-en">Todo Time Square</span>
+      </p>
+      <p class="startup-status">
+        <span class="i18n-zh">正在加载</span>
+        <span class="i18n-en">Loading</span>
+        <span class="startup-dots" aria-hidden="true">
+          <span class="startup-dot"></span>
+          <span class="startup-dot"></span>
+          <span class="startup-dot"></span>
+        </span>
+      </p>
+      <p class="startup-hint i18n-zh">首次启动可能需要一点时间，请稍候…</p>
+      <p class="startup-hint i18n-en">First launch can take a moment. Please wait…</p>
+      <div class="startup-timeout" role="alert">
+        <span class="i18n-zh">加载时间超出预期。请检查网络连接后重试。</span>
+        <span class="i18n-en">This is taking longer than expected. Check your connection and try again.</span>
+        <button type="button" class="startup-reload" id="startup-reload">
+          <span class="i18n-zh">重新加载</span>
+          <span class="i18n-en">Reload</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <noscript>
+    <p class="startup-noscript">需要启用 JavaScript 才能使用流窗拾刻。 / JavaScript is required to use Todo Time Square.</p>
+  </noscript>
+
+  <script>
+    (function () {
+      "use strict";
+      var loader = document.getElementById("startup-loader");
+      if (!loader) return;
+
+      var hidden = false;
+      var slowTimer = window.setTimeout(function () {
+        if (!hidden) loader.classList.add("startup-loader--slow");
+      }, 8000);
+      var timeoutTimer = window.setTimeout(function () {
+        if (!hidden) loader.classList.add("startup-loader--timeout");
+      }, 30000);
+
+      function hideLoader() {
+        if (hidden) return;
+        hidden = true;
+        window.clearTimeout(slowTimer);
+        window.clearTimeout(timeoutTimer);
+        loader.classList.add("startup-loader--hidden");
+        loader.setAttribute("aria-hidden", "true");
+        var removeLoader = function () {
+          if (loader.parentNode) loader.parentNode.removeChild(loader);
+        };
+        var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduceMotion || !("ontransitionend" in loader)) {
+          removeLoader();
+          return;
+        }
+        loader.addEventListener("transitionend", removeLoader, { once: true });
+        window.setTimeout(removeLoader, 700);
+      }
+
+      // Flutter 在首帧绘制完成后派发该事件；此前及之后的 Flutter 初始化期间，
+      // 动画由 HTML 与 Flutter 的启动画面接力播放。
+      window.addEventListener("flutter-first-frame", hideLoader, { once: true });
+      window.addEventListener("startup-boot-error", function () {
+        if (hidden) return;
+        window.clearTimeout(slowTimer);
+        window.clearTimeout(timeoutTimer);
+        loader.classList.add("startup-loader--timeout");
+      });
+      document.getElementById("startup-reload").addEventListener("click", function () {
+        window.location.reload();
+      });
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async onerror="window.dispatchEvent(new Event('startup-boot-error'))"></script>
 </body>
 </html>
