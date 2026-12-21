@@ -892,7 +892,7 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get focusFloatingDescription =>
-      'Keep the current focus task and countdown visible in an always-on-top mini window, or in an in-app floating card where native windows are unavailable. Shows “No task bound” when no task is selected.';
+      'Show only the countdown and start/pause button in a tiny always-on-top square window. Drag the bottom-right corner to enlarge it for the task, title and status, or drag anywhere blank to move it. An in-app draggable card is used where native windows are unavailable.';
 
   @override
   String get focusFloatingTitle => 'Focus Widget';
@@ -939,6 +939,23 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get focusFloatingStopPrompt => 'Stop prompt';
+
+  @override
+  String get focusFloatingResize => 'Drag to resize floating window';
+
+  @override
+  String get trayOpenMainWindow => 'Open Main Window';
+
+  @override
+  String get trayOpenFloatingWindow => 'Open Floating Window';
+
+  @override
+  String get trayCloseFloatingWindow => 'Close Floating Window';
+
+  @override
+  String trayTaskLabel(String title) {
+    return 'Task: $title';
+  }
 
   @override
   String get dagView => 'DAG';

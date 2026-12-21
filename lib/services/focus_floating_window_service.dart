@@ -20,6 +20,9 @@ const WindowMethodChannel _hostControlChannel = WindowMethodChannel(
 ///
 /// 桌面端（Windows/macOS/Linux）优先创建独立的原生置顶迷你窗口；
 /// 其他平台或原生窗口不可用时，由根部宿主显示应用内可拖动悬浮卡片。
+///
+/// 关闭悬浮窗时会通过 host 通道让子窗口真正销毁，并丢弃 [_controller]；
+/// 再次开启时重新创建。这样后台不会残留停在屏外、却可能被系统移回屏幕的窗口。
 class FocusFloatingWindowService extends ChangeNotifier {
   FocusFloatingWindowService({bool enableNative = true})
       : _enableNative = enableNative;
@@ -41,6 +44,7 @@ class FocusFloatingWindowService extends ChangeNotifier {
   bool _loaded = false;
   bool _initializing = false;
   bool _nativeWindowActive = false;
+  bool _creatingNativeWindow = false;
   bool _disposed = false;
   DateTime? _lastSubwindowContact;
   Timer? _nativeHealthCheck;
@@ -131,7 +135,7 @@ class FocusFloatingWindowService extends ChangeNotifier {
       if (value) {
         await _ensureNativeWindow();
       } else {
-        await _hideNativeWindow();
+        await _releaseNativeWindow();
       }
     }
     _notifySafely();
@@ -141,16 +145,10 @@ class FocusFloatingWindowService extends ChangeNotifier {
 
   Future<bool> _ensureNativeWindow() async {
     if (!supportsNativeWindow) return false;
+    if (_controller != null && _nativeWindowActive) return true;
+    if (_creatingNativeWindow) return false;
+    _creatingNativeWindow = true;
     try {
-      final existing = _controller;
-      if (existing != null) {
-        final startedAt = DateTime.now();
-        await _invokeHostCommand('showSelf');
-        _nativeWindowActive = true;
-        _armNativeHealthCheck(startedAt);
-        _notifySafely();
-        return true;
-      }
       final mainWindowId = WindowManager.instance.getCurrent()?.id;
       final startedAt = DateTime.now();
       final arguments = encodeFocusFloatingArguments(
@@ -175,34 +173,41 @@ class FocusFloatingWindowService extends ChangeNotifier {
       _controller = null;
       _nativeWindowActive = false;
       return false;
+    } finally {
+      _creatingNativeWindow = false;
     }
   }
 
-  Future<void> _hideNativeWindow() async {
+  /// 关闭并销毁悬浮窗子窗口。旧实现只是把窗口停靠到屏幕外，引擎与窗口仍然
+  /// 存活；系统在显示布局变化等时机可能把这种窗口移回屏幕，形成一个与主窗口
+  /// 状态脱节、点击无响应的悬浮窗。这里改为通知子窗口自行关闭。
+  Future<void> _releaseNativeWindow() async {
     _nativeHealthCheck?.cancel();
     _nativeHealthCheck = null;
     final controller = _controller;
+    _controller = null;
     _nativeWindowActive = false;
     if (controller == null) return;
     try {
-      // 不使用 plugin 的 raw ShowWindow(hide/show)：Flutter 3.50 多引擎窗口
-      // 隐藏后再显示会随机在 flutter_windows.dll 访问冲突。让子引擎把窗口
-      // 停靠到屏幕外，再次开启时恢复到原位置，既保持引擎存活也避免崩溃。
-      await _invokeHostCommand('parkSelf');
+      final requested = await _invokeHostCommand('closeSelf');
+      if (!requested) {
+        // 子引擎没有应答时，用插件隐藏兜底，至少不留下可见的残留窗口。
+        await controller.hide();
+      }
     } catch (e) {
-      debugPrint('Hide native focus floating window failed: $e');
+      debugPrint('Close native focus floating window failed: $e');
     }
   }
 
   Future<bool> _invokeHostCommand(String method) async {
-    for (var attempt = 0; attempt < 10; attempt++) {
+    for (var attempt = 0; attempt < 20; attempt++) {
       try {
         await _hostControlChannel
             .invokeMethod<dynamic>(method)
             .timeout(const Duration(milliseconds: 500));
         return true;
       } catch (_) {
-        if (attempt < 9) {
+        if (attempt < 19) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
       }
@@ -214,10 +219,10 @@ class FocusFloatingWindowService extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// 若子引擎在 4 秒内没有通过控制通道报到，回退到应用内悬浮卡片。
+  /// 若子引擎在 8 秒内没有通过控制通道报到，回退到应用内悬浮卡片。
   void _armNativeHealthCheck(DateTime startedAt) {
     _nativeHealthCheck?.cancel();
-    _nativeHealthCheck = Timer(const Duration(seconds: 4), () async {
+    _nativeHealthCheck = Timer(const Duration(seconds: 8), () async {
       if (_disposed || !_enabled || !_nativeWindowActive) return;
       final last = _lastSubwindowContact;
       if (last != null && !last.isBefore(startedAt)) return;
@@ -225,8 +230,6 @@ class FocusFloatingWindowService extends ChangeNotifier {
         'Native floating window did not check in; falling back to in-app overlay.',
       );
       _nativeWindowActive = false;
-      // 子窗口以 hiddenAtLaunch 创建；未报到时本身保持隐藏，不需要也不应再
-      // 通过原生 ShowWindow 反复隐藏，以免触发多引擎窗口生命周期问题。
       _notifySafely();
     });
   }

@@ -86,10 +86,11 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('玻璃悬浮卡片复用玻璃按钮并在窄宽度下不溢出', (tester) async {
+  testWidgets('紧凑悬浮卡片复用玻璃图标按钮并在方形尺寸下不溢出', (tester) async {
     await tester.pumpWidget(_host(
       const SizedBox(
-        width: 236,
+        width: kFocusFloatingCompactSize,
+        height: kFocusFloatingCompactSize,
         child: FocusFloatingCard(
           data: FocusFloatingData(
             isRunning: false,
@@ -105,8 +106,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('未绑定任务'), findsNothing);
     expect(find.byKey(const ValueKey('focus-floating-status')), findsNothing);
-    expect(find.byType(GlassButton), findsOneWidget);
-    expect(find.byType(GlassIconButton), findsNWidgets(2));
+    expect(find.byType(GlassButton), findsNothing);
+    expect(find.byType(GlassIconButton), findsNWidgets(3));
     final card = tester.widget<GlassContainer>(
       find.byKey(const ValueKey('focus-floating-card')),
     );

@@ -4,7 +4,6 @@ import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodCall;
 import 'package:material_ui/material_ui.dart';
-import 'package:nativeapi/nativeapi.dart' as na;
 import 'package:window_manager/window_manager.dart';
 import '../i18n/i18n.dart';
 import '../services/focus_floating_protocol.dart';
@@ -38,7 +37,7 @@ Future<void> runFocusFloatingWindow(String arguments) async {
     // 保持隐藏且不向主窗口报到，由主窗口的健康检查回退到应用内悬浮卡片。
     return;
   }
-  // 先隐藏默认窗口，待 Flutter 首帧测量、圆角裁剪与透明效果就绪后再显示。
+  // 先隐藏默认窗口，待 Flutter 首帧、圆角裁剪与透明效果就绪后再显示。
   window.hide();
   _configureNativeWindow(window);
   runApp(FocusFloatingWindowApp(window: window));
@@ -89,6 +88,7 @@ Future<Window?> _resolveFloatingWindow(int? mainWindowId) async {
 void _configureNativeWindow(Window window) {
   try {
     window.isAlwaysOnTop = true;
+    // 缩放由卡片右下角的拖拽角标驱动（window.setSize），不启用系统边框。
     window.isResizable = false;
     window.isMaximizable = false;
     window.isMinimizable = false;
@@ -105,7 +105,11 @@ void _configureNativeWindow(Window window) {
         window.setVisualEffect(VisualEffect.blur);
       }
     }
-    window.setSize(const Size(336, 260).toNative(), false);
+    window.setSize(
+      const Size(kFocusFloatingCompactSize, kFocusFloatingCompactSize)
+          .toNative(),
+      false,
+    );
     window.center();
   } catch (e) {
     debugPrint('Focus floating window configuration failed: $e');
@@ -113,6 +117,10 @@ void _configureNativeWindow(Window window) {
 }
 
 /// 原生置顶悬浮窗应用：通过跨窗口通道读取主窗口的专注状态。
+///
+/// 关闭悬浮窗时由主窗口通过 host 通道发送 `closeSelf`，子窗口随后真正销毁，
+/// 由主窗口在再次开启时重新创建。这样后台不会残留一个被移到屏外、又可能被
+/// 系统移回屏幕的“幽灵”悬浮窗。
 class FocusFloatingWindowApp extends StatefulWidget {
   final Window? window;
 
@@ -133,54 +141,61 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   Timer? _pollTimer;
   bool _fetching = false;
   ListenerId? _windowListenerId;
-  final GlobalKey _cardKey = GlobalKey();
-  Size? _lastWindowSize;
   bool _windowShown = false;
-  bool _parked = false;
-  na.Point? _savedPosition;
-  bool? _appliedDark;
+  bool _closing = false;
+  Offset? _resizeStartGlobal;
+  Size? _resizeStartSize;
 
   @override
   void initState() {
     super.initState();
     _windowListenerId = widget.window?.addListener(_onWindowEvent);
-    unawaited(_hostChannel.setMethodCallHandler(_handleHostCommand));
+    unawaited(_registerHostChannel());
     unawaited(_refresh());
     _pollTimer = Timer.periodic(
       const Duration(milliseconds: 350),
       (_) => unawaited(_refresh()),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncWindowSize());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showWindowIfNeeded());
+  }
+
+  /// 订阅主窗口的 host 通道。刚销毁旧窗口又重新创建时，上一引擎的通道注销
+  /// 可能尚未完成，所以这里短暂重试。
+  Future<void> _registerHostChannel() async {
+    for (var attempt = 0; attempt < 30 && mounted; attempt++) {
+      try {
+        await _hostChannel.setMethodCallHandler(_handleHostCommand);
+        return;
+      } catch (e) {
+        debugPrint('Focus floating host channel registration failed: $e');
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
   }
 
   void _onWindowEvent(WindowEvent event) {
-    if (event is WindowCloseRequestedEvent) {
-      // 悬浮窗自身不销毁引擎：隐藏自己并通知主窗口关闭悬浮窗模式。
-      event.request.cancel();
-      unawaited(_close());
+    if (event is! WindowCloseRequestedEvent) return;
+    if (_closing) {
+      // 主窗口要求关闭（closeSelf）：放行，让窗口与子引擎真正销毁。
+      return;
     }
+    // 用户点击关闭：先隐藏悬浮窗模式，再由主窗口下发 closeSelf。
+    event.request.cancel();
+    unawaited(_close());
   }
 
   Future<bool> _handleHostCommand(MethodCall call) async {
     final window = widget.window;
     if (window == null) return false;
     switch (call.method) {
-      case 'parkSelf':
-        if (_parked) return true;
-        _parked = true;
-        if (_windowShown) {
-          _savedPosition ??= window.position;
-          window.position = na.Point(x: -30000, y: -30000);
-        }
-        return true;
-      case 'showSelf':
-        if (!_parked && _windowShown) return true;
-        _parked = false;
-        if (!_windowShown) {
-          _syncWindowSize();
-        } else if (_savedPosition != null) {
-          window.position = _savedPosition!;
-        }
+      case 'closeSelf':
+        if (_closing) return true;
+        _closing = true;
+        // 先让本次通道调用返回，再发起关闭，避免与调用线程重入。
+        Timer.run(() {
+          final started = window.close();
+          if (!started) window.hide();
+        });
         return true;
       default:
         return false;
@@ -188,19 +203,17 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   }
 
   Future<void> _refresh() async {
-    if (_parked) return;
-    if (_fetching) return;
+    if (_closing || _fetching) return;
     _fetching = true;
     try {
       final result = await _controlChannel.invokeMethod<dynamic>('getState');
-      if (!mounted) return;
-      if (result is Map) {
-        final next = FocusFloatingData.fromMap(result);
-        if (next.toMap().toString() != _data.toMap().toString()) {
-          setState(() => _data = next);
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _syncWindowSize(),
-          );
+      if (!mounted || result is! Map) return;
+      final next = FocusFloatingData.fromMap(result);
+      if (next.toMap().toString() != _data.toMap().toString()) {
+        final darkChanged = next.isDark != _data.isDark;
+        setState(() => _data = next);
+        if (Platform.isWindows && darkChanged) {
+          _applyWindowsBackdrop(widget.window!, isDark: next.isDark);
         }
       }
     } catch (e) {
@@ -219,37 +232,49 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   }
 
   Future<void> _close() async {
+    if (_closing) return;
     await _send('closeFloating');
+    if (!mounted || _closing) return;
+    // 主窗口没有回应 closeSelf（例如已经退出）时自行销毁，绝不留下无响应的窗口。
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 800), () {
+      if (!mounted || _closing) return;
+      _closing = true;
+      final window = widget.window;
+      if (window == null) return;
+      Timer.run(() {
+        final started = window.close();
+        if (!started) window.hide();
+      });
+    }));
   }
 
   Future<void> _toggleTimer() => _send('toggleTimer');
   Future<void> _openPomodoro() => _send('openFocus');
 
-  /// 让原生窗口尺寸与圆角裁剪精确贴合玻璃卡片，不留深色/模糊矩形边框。
-  void _syncWindowSize() {
-    if (!mounted) return;
+  void _showWindowIfNeeded() {
+    if (!mounted || _windowShown || _closing) return;
     final window = widget.window;
     if (window == null) return;
-    final box = _cardKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
-    final size = Size(
-      box.size.width.ceilToDouble(),
-      box.size.height.ceilToDouble(),
-    );
-    if (Platform.isWindows && _appliedDark != _data.isDark) {
-      _appliedDark = _data.isDark;
+    _windowShown = true;
+    window.show();
+    if (Platform.isWindows) {
       _applyWindowsBackdrop(window, isDark: _data.isDark);
     }
-    if (_lastWindowSize == size) return;
-    _lastWindowSize = size;
-    window.setSize(size.toNative(), false);
-    if (!_windowShown && !_parked) {
-      _windowShown = true;
-      window.show();
-      if (Platform.isWindows) {
-        _applyWindowsBackdrop(window, isDark: _data.isDark);
-      }
-    }
+  }
+
+  void _handleResizeUpdate(DragUpdateDetails details) {
+    final startGlobal = _resizeStartGlobal;
+    final startSize = _resizeStartSize;
+    final window = widget.window;
+    if (startGlobal == null || startSize == null || window == null) return;
+    final delta = details.globalPosition - startGlobal;
+    final width = (startSize.width + delta.dx)
+        .clamp(kFocusFloatingCompactSize, kFocusFloatingMaxSize)
+        .toDouble();
+    final height = (startSize.height + delta.dy)
+        .clamp(kFocusFloatingCompactSize, kFocusFloatingMaxSize)
+        .toDouble();
+    window.setSize(Size(width, height).toNative(), false);
   }
 
   @override
@@ -292,13 +317,9 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
         ),
       ),
       themeMode: _data.isDark ? ThemeMode.dark : ThemeMode.light,
-      home: SingleChildScrollView(
-        physics: const NeverScrollableScrollPhysics(),
-        primary: false,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: FocusFloatingCard(
-            key: _cardKey,
+      home: Builder(
+        builder: (context) {
+          return FocusFloatingCard(
             data: _data,
             onClose: () => unawaited(_close()),
             onToggleTimer: () => unawaited(_toggleTimer()),
@@ -311,8 +332,17 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
                 widget.window?.startDragging();
               }
             },
-          ),
-        ),
+            onResizeStart: (details) {
+              _resizeStartGlobal = details.globalPosition;
+              _resizeStartSize = MediaQuery.sizeOf(context);
+            },
+            onResizeUpdate: _handleResizeUpdate,
+            onResizeEnd: (_) {
+              _resizeStartGlobal = null;
+              _resizeStartSize = null;
+            },
+          );
+        },
       ),
     );
   }

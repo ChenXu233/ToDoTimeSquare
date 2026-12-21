@@ -15,8 +15,8 @@ Todo Time Square 是一款面向追求灵活节奏用户的生产力应用：把
 
 - **任务管理**：主任务/子任务、拖拽排序（持久化保存）、重要程度、预计时长、计划开始时间、标签；DAG 前置依赖（成环校验、阻塞/可开始状态）；
 - **任务规划**：DAG 依赖图与按天甘特图视图，统一查看任务依赖与时间块排期；
-- **桌面后台运行与系统提示**：Windows/macOS/Linux 支持系统托盘；关闭窗口可隐藏到托盘继续计时；结束提示可选系统通知或全屏强制停止提示；
-- **专注悬浮窗**：番茄钟页或设置页一键开启；桌面端显示始终置顶、实时毛玻璃透明背景与圆角裁剪的原生迷你专注窗，其他平台/原生窗口不可用时显示应用内可拖动悬浮卡片，实时展示本次专注任务、倒计时与状态；未绑定任务时显示“未绑定任务”；卡片与操作按钮统一复用应用现有的 `GlassContainer` 与 `DesignTokens`；
+- **桌面后台运行与系统提示**：Windows/macOS/Linux 支持系统托盘；关闭窗口可隐藏到托盘继续计时；托盘右键弹出动态菜单（当前倒计时/状态、任务、打开主窗口、打开/关闭悬浮窗、继续/暂停、退出应用），左键可唤回主窗口；结束提示可选系统通知或全屏强制停止提示；
+- **专注悬浮窗**：番茄钟页或设置页一键开启；桌面端默认是 132×132 的始终置顶、实时毛玻璃透明方形迷你窗——只显示倒计时、进度条与两个等大的图标按钮（打开主窗口、开始/继续/暂停）及关闭按钮，不显示标题、logo、状态文字与拖拽圆点；拖动空白处移动，拖动右下角可缩放，放大后自适应展示标题、任务与状态；其他平台/原生窗口不可用时显示同样紧凑的应用内可拖动悬浮卡片；
 - **番茄钟**：专注/休息阶段、自定义时长与提醒方式、结束时统计入账，可配合背景音乐；
 - **习惯追踪**：每日/每周习惯、连续打卡天数、今日打卡进度；
 - **统计报表**：统一玻璃拟态的响应式统计页——今日专注 Hero 概览、7/30 天趋势切换（缺失日期补零、本地化星期、悬浮详情、合计/日均/最佳日）、任务完成率环与重要性分布、Top 5 可展开专注排行、紧凑习惯打卡区；
@@ -116,8 +116,8 @@ tool/                       CI 辅助脚本（覆盖率门槛检查）
 
 - 任务手动排序保存在 `todos.sort_order`；同一父任务下未完成任务按 `sort_order` 升序、`created_at` 降序；
 - 任务 DAG 依赖保存在 `task_dependencies(todo_id, depends_on_todo_id)`；Provider 在写入前统一校验自依赖、缺失任务与循环依赖；AI 排期会避开未完成任务的已有时间块，并将超长任务拆为有顺序依赖的时间块；
-- 桌面后台运行由 `tray_manager` 与 `nativeapi` 窗口事件实现；关闭窗口请求在后台模式下被取消并隐藏到托盘，托盘“退出”才会真正关闭进程；
-- 专注悬浮窗开启状态保存在 `focus_floating_window_enabled`；桌面子引擎通过 `mixin.one/desktop_multi_window` 创建独立窗口，通过 `WindowMethodChannel` 的 `focus_floating_control` 通道读取主窗口状态并发送开始/暂停、打开番茄钟、关闭悬浮窗命令；子引擎 4 秒内未报到时主窗口自动回退到应用内悬浮卡片；Windows 原生窗口以 `hiddenAtLaunch` 创建并由子引擎按窗口类名查找 HWND，使用 `SetWindowCompositionAttribute` 的 `ACCENT_ENABLE_ACRYLICBLURBEHIND`（`accentFlags=0`，不叠高不透明度深色层）实时采样窗口下方内容并在显示后再次应用；圆角使用 Win32 无边框样式 + DWM 原生圆角偏好（`SetWindowRgn` 裁不到 DWM 亚克力层），卡片复用 `GlassContainer` 的 `0.10` 透明度/默认模糊 20/默认白边，未绑定任务时不渲染任务条，空闲时不显示状态胶囊，全部操作按钮为透明玻璃拟态；关闭/再次开启悬浮窗时通过 `focus_floating_host` 通道把原生窗口停靠到屏幕外/恢复原位置，不调用原生 ShowWindow 隐藏与重显；macOS 使用 HUD 材质，Linux 使用透明背景；
+- 桌面后台运行由 `tray_manager` 与 `nativeapi` 窗口事件实现；关闭窗口请求在后台模式下被取消并隐藏到托盘，托盘右键菜单按最新状态重建并以 `Placement.topEnd` 弹出，菜单里的“退出应用”才会真正关闭进程；由于 tray_manager 0.9（nativeapi）的托盘宿主窗口建在 Dart UI 线程上，而该线程没有 Win32 消息循环，桌面端由 `windows_message_pump.dart` 定时 `PeekMessageW`/`DispatchMessageW` 抽送该线程的消息，否则托盘左右键事件不会到达；
+专注悬浮窗开启状态保存在 `focus_floating_window_enabled`；桌面子引擎通过 `mixin.one/desktop_multi_window` 创建独立窗口，通过 `WindowMethodChannel` 的 `focus_floating_control` 通道读取主窗口状态并发送开始/暂停、打开番茄钟、关闭悬浮窗命令；子引擎 8 秒内未报到时主窗口自动回退到应用内悬浮卡片；Windows 原生窗口以 `hiddenAtLaunch` 创建并由子引擎按窗口类名查找 HWND，默认尺寸 132×132，使用 `SetWindowCompositionAttribute` 的 `ACCENT_ENABLE_ACRYLICBLURBEHIND`（`accentFlags=0`，不叠高不透明度深色层）实时采样窗口下方内容并在显示后再次应用；圆角使用 Win32 无边框样式 + DWM 原生圆角偏好（`SetWindowRgn` 裁不到 DWM 亚克力层），卡片复用 `GlassContainer` 的 `0.10` 透明度/默认模糊 20/默认白边；关闭悬浮窗时主窗口经 `focus_floating_host` 通道发送 `closeSelf` 让子窗口真正销毁（不是停在屏外），再次开启时重新创建子窗口；右下角角标通过 `window.setSize` 拖拽缩放（最小 132×132，最大 560×560），达到 220×168 后切换为展示标题、logo、任务、状态的扩展布局；macOS 使用 HUD 材质，Linux 使用透明背景；
 - **Windows 多引擎 ANGLE 崩溃修复（Flutter 3.52 beta）**：`flutter/flutter#197347` 中多个 Flutter 引擎共用 ANGLE `StateManager11`，在计时器等双引擎同时重绘时会随机 `0xC0000005` 崩溃；Flutter 3.50.3 即使关闭 Impeller 改用 Skia 仍共用 ANGLE，无法根治。项目与 CI 升级到包含上游 ANGLE/多线程修复的 `3.52.0-0.2.pre` beta，移除 `third_party/desktop_multi_window` 副本与关闭 Impeller 的临时开关，恢复 pub 版 `desktop_multi_window ^0.3.1` 和默认 Impeller。等包含该修复的稳定版发布后可直接改用稳定版；
 - 同步合并服务端记录时保留服务端 `updated_at`，整批合并处于同一事务中；同步完成后会刷新 Todo/Habit/Tag/Statistics Provider 的内存缓存；
 - 账号 token 与 Claude API Key 存储在系统安全存储中；旧版本 SharedPreferences 中的明文值会在首次读取时迁移并清理。

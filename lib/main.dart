@@ -34,6 +34,7 @@ import 'windows/focus_floating_window_app.dart';
 import 'widgets/focus_floating_card.dart';
 import 'widgets/focus_floating_overlay.dart';
 import 'widgets/forced_stop_prompt.dart';
+import 'services/windows_message_pump.dart';
 import 'models/database/database_initializer.dart'; // 导入数据库初始化
 
 // Global key used to show SnackBars from main when services fail to initialize.
@@ -86,6 +87,12 @@ Future<void> main([List<String> args = const <String>[]]) async {
     }
   }
   runApp(const MyApp());
+
+  if (_isDesktopPlatform() && !_isTestEnvironment()) {
+    // tray_manager 0.9（nativeapi）把托盘宿主窗口建在 Dart UI 线程上，该线程
+    // 默认没有 Win32 消息循环；不抽送的话托盘左右键事件都不会到达。
+    startWindowsUiThreadMessagePump();
+  }
 
   // Initialize NotificationService after the first frame so that any
   // initialization failure doesn't block the app. If it fails, show a
@@ -201,17 +208,20 @@ class MyApp extends StatelessWidget {
                 );
               }
               final floatingService = FocusFloatingWindowService.instance;
+
+              Future<void> toggleFocusTimer() async {
+                final pomodoro = context.read<PomodoroProvider>();
+                if (pomodoro.isRinging) {
+                  pomodoro.stopAlarm();
+                } else if (pomodoro.isRunning) {
+                  pomodoro.pauseTimer();
+                } else {
+                  pomodoro.startTimer();
+                }
+              }
+
               floatingService.setActions(
-                onToggleTimer: () async {
-                  final pomodoro = context.read<PomodoroProvider>();
-                  if (pomodoro.isRinging) {
-                    pomodoro.stopAlarm();
-                  } else if (pomodoro.isRunning) {
-                    pomodoro.pauseTimer();
-                  } else {
-                    pomodoro.startTimer();
-                  }
-                },
+                onToggleTimer: toggleFocusTimer,
                 onOpenFocus: () async {
                   DesktopBackgroundService.instance.showWindow();
                   appRouter.go('/pomodoro');
@@ -228,6 +238,53 @@ class MyApp extends StatelessWidget {
                       Theme.of(context).brightness == Brightness.dark,
                 };
               });
+
+              if (i18n != null) {
+                // 托盘右键菜单：每次弹出前读取最新的计时/任务/悬浮窗状态。
+                DesktopBackgroundService.instance.setTrayMenuBuilder(() {
+                  final pomodoro = context.read<PomodoroProvider>();
+                  final data = FocusFloatingData.fromPomodoro(pomodoro);
+                  final floatingEnabled =
+                      FocusFloatingWindowService.instance.enabled;
+                  final taskTitle = data.taskTitle?.trim();
+                  return <TrayMenuEntry>[
+                    TrayMenuEntry.info(
+                      '${formatFocusFloatingTime(data.remainingSeconds)} · '
+                      '${focusFloatingStatusLabel(data, i18n)}',
+                    ),
+                    TrayMenuEntry.info(
+                      taskTitle == null || taskTitle.isEmpty
+                          ? i18n.focusFloatingNoTask
+                          : i18n.trayTaskLabel(taskTitle),
+                    ),
+                    const TrayMenuEntry.separator(),
+                    TrayMenuEntry.action(
+                      i18n.trayOpenMainWindow,
+                      () => DesktopBackgroundService.instance.showWindow(),
+                    ),
+                    TrayMenuEntry.action(
+                      floatingEnabled
+                          ? i18n.trayCloseFloatingWindow
+                          : i18n.trayOpenFloatingWindow,
+                      () => unawaited(
+                        FocusFloatingWindowService.instance
+                            .setEnabled(!floatingEnabled),
+                      ),
+                    ),
+                    TrayMenuEntry.action(
+                      focusFloatingToggleLabel(data, i18n),
+                      () => unawaited(toggleFocusTimer()),
+                    ),
+                    const TrayMenuEntry.separator(),
+                    TrayMenuEntry.action(
+                      i18n.trayExitApp,
+                      () => unawaited(
+                        DesktopBackgroundService.instance.quitApplication(),
+                      ),
+                    ),
+                  ];
+                });
+              }
               Widget content = child ?? const SizedBox.shrink();
               final isDesktop = _isDesktopPlatform();
               final isTestEnv = _isTestEnvironment();

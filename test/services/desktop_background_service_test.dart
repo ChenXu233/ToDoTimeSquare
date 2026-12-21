@@ -28,6 +28,33 @@ void main() {
       restored.dispose();
     });
 
+    test('builds default menu entries and accepts a dynamic state builder', () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = DesktopBackgroundService(enableNative: false);
+      await service.initialize();
+      var entries = service.debugBuildMenuEntries();
+      expect(entries.length, 3);
+      expect(entries[0].label, 'Show Window');
+      expect(entries[0].isEnabled, isTrue);
+      expect(entries[1].isSeparator, isTrue);
+      expect(entries[2].label, 'Quit');
+
+      var opened = 0;
+      service.setTrayMenuBuilder(() => [
+        const TrayMenuEntry.info('25:00 · 专注中'),
+        const TrayMenuEntry.info('任务：写周报'),
+        const TrayMenuEntry.separator(),
+        TrayMenuEntry.action('打开主窗口', () => opened++),
+      ]);
+      entries = service.debugBuildMenuEntries();
+      expect(entries[0].isEnabled, isFalse);
+      expect(entries[1].label, '任务：写周报');
+      expect(entries[2].isSeparator, isTrue);
+      entries[3].onSelected!();
+      expect(opened, 1);
+      service.dispose();
+    });
+
     test('no-op native operations are safe when native is disabled', () async {
       SharedPreferences.setMockInitialValues({'desktop_run_in_background': false});
       final service = DesktopBackgroundService(enableNative: false);

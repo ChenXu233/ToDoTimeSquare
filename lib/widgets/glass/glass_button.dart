@@ -73,6 +73,7 @@ class GlassIconButton extends StatelessWidget {
   final double size;
   final double iconSize;
   final BorderRadius? borderRadius;
+  final bool primary;
 
   const GlassIconButton({
     super.key,
@@ -82,6 +83,7 @@ class GlassIconButton extends StatelessWidget {
     this.size = 38,
     this.iconSize = 17,
     this.borderRadius,
+    this.primary = false,
   });
 
   @override
@@ -90,7 +92,7 @@ class GlassIconButton extends StatelessWidget {
     final foreground = scheme.onSurface;
     return _GlassButtonSurface(
       onTap: onPressed,
-      primary: false,
+      primary: primary,
       foreground: foreground,
       height: size,
       padding: EdgeInsets.zero,

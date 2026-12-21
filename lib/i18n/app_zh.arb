@@ -880,7 +880,7 @@
   "trayShowWindow": "显示主窗口",
   "trayExitApp": "退出应用",
   "focusFloatingMode": "悬浮窗模式",
-  "focusFloatingDescription": "在始终置顶的迷你窗口中显示本次专注的任务与倒计时；桌面原生窗口不可用时在应用内显示可拖动的悬浮卡片；未绑定任务时显示“未绑定任务”。",
+  "focusFloatingDescription": "在始终置顶的迷你方形窗口中仅显示倒计时与开始/暂停按钮；可拖动右下角放大以查看任务、标题与状态，拖动任意空白处移动窗口；桌面原生窗口不可用时在应用内显示可拖动的悬浮卡片。",
   "focusFloatingTitle": "专注悬浮窗",
   "focusFloatingNoTask": "未绑定任务",
   "focusFloatingNoTaskHint": "自由专注 · 可在番茄钟页选择任务",
@@ -896,6 +896,17 @@
   "focusFloatingPause": "暂停",
   "focusFloatingResume": "继续",
   "focusFloatingStopPrompt": "停止提示",
+  "focusFloatingResize": "拖动调整悬浮窗大小",
+  "trayOpenMainWindow": "打开主窗口",
+  "trayOpenFloatingWindow": "打开悬浮窗",
+  "trayCloseFloatingWindow": "关闭悬浮窗",
+  "trayTaskLabel": "任务：{title}",
+  "@trayTaskLabel": {
+    "description": "托盘右键菜单中显示当前绑定任务的文案",
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
   "dagView": "DAG 图",
   "ganttView": "甘特图",
   "noTasksForPlan": "暂无任务，先创建任务后再规划",

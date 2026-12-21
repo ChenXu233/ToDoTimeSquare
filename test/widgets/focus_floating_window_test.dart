@@ -10,6 +10,24 @@ import 'package:todo_time_square/services/focus_floating_window_service.dart';
 import 'package:todo_time_square/widgets/focus_floating_card.dart';
 import 'package:todo_time_square/widgets/focus_floating_overlay.dart';
 
+Widget _hostCard(
+  Widget card, {
+  Size size = const Size(kFocusFloatingCompactSize, kFocusFloatingCompactSize),
+}) {
+  return MaterialApp(
+    locale: const Locale('zh'),
+    supportedLocales: APPi18n.supportedLocales,
+    localizationsDelegates: APPi18n.localizationsDelegates,
+    theme: ThemeData(useMaterial3: true),
+    home: Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Center(
+        child: SizedBox(width: size.width, height: size.height, child: card),
+      ),
+    ),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -157,8 +175,242 @@ void main() {
     });
   });
 
+  group('FocusFloatingCard compact square', () {
+    testWidgets('shows only timer and equally sized icon buttons', (tester) async {
+      var toggled = 0;
+      await tester.pumpWidget(
+        _hostCard(
+          FocusFloatingCard(
+            data: const FocusFloatingData(
+              isRunning: true,
+              isBreak: false,
+              isRinging: false,
+              remainingSeconds: 1500,
+              totalSeconds: 1500,
+              taskTitle: '写周报',
+            ),
+            onToggleTimer: () => toggled++,
+          ),
+        ),
+      );
+      final card = find.byKey(const ValueKey('focus-floating-card'));
+      expect(card, findsOneWidget);
+      expect(tester.getSize(card), const Size(132, 132));
+      expect(find.byKey(const ValueKey('focus-floating-time')), findsOneWidget);
+      expect(find.text('25:00'), findsOneWidget);
+      expect(find.text('专注悬浮窗'), findsNothing);
+      expect(find.text('专注中'), findsNothing);
+      expect(find.text('写周报'), findsNothing);
+      expect(find.byIcon(Icons.drag_indicator_rounded), findsNothing);
+      expect(find.byIcon(Icons.picture_in_picture_alt_rounded), findsNothing);
+      expect(find.byKey(const ValueKey('focus-floating-status')), findsNothing);
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+      final openSize = tester.getSize(
+        find.byKey(const ValueKey('focus-floating-open')),
+      );
+      final toggleSize = tester.getSize(
+        find.byKey(const ValueKey('focus-floating-toggle')),
+      );
+      expect(toggleSize, openSize);
+      expect(toggleSize.width, toggleSize.height);
+      expect(find.text('暂停'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('focus-floating-toggle')));
+      expect(toggled, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('paused and ringing states use icons without status text', (tester) async {
+      await tester.pumpWidget(
+        _hostCard(
+          const FocusFloatingCard(
+            data: FocusFloatingData(
+              isRunning: false,
+              isBreak: false,
+              isRinging: false,
+              remainingSeconds: 291,
+              totalSeconds: 1500,
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(find.text('已暂停'), findsNothing);
+      expect(find.text('准备专注'), findsNothing);
+
+      var stopped = false;
+      await tester.pumpWidget(
+        _hostCard(
+          FocusFloatingCard(
+            data: const FocusFloatingData(
+              isRunning: false,
+              isBreak: false,
+              isRinging: true,
+              remainingSeconds: 0,
+              totalSeconds: 1500,
+            ),
+            onToggleTimer: () => stopped = true,
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.stop_circle_outlined), findsOneWidget);
+      expect(find.text('时间到'), findsNothing);
+      expect(find.text('停止提示'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('focus-floating-toggle')));
+      expect(stopped, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('stays compact below expanded thresholds', (tester) async {
+      await tester.pumpWidget(
+        _hostCard(
+          const FocusFloatingCard(
+            data: FocusFloatingData(
+              isRunning: true,
+              isBreak: false,
+              isRinging: false,
+              remainingSeconds: 600,
+              totalSeconds: 1500,
+            ),
+          ),
+          size: const Size(200, 132),
+        ),
+      );
+      expect(find.text('专注悬浮窗'), findsNothing);
+      expect(find.byIcon(Icons.picture_in_picture_alt_rounded), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('FocusFloatingCard expanded', () {
+    testWidgets('reveals title, task and status after enlarging', (tester) async {
+      await tester.pumpWidget(
+        _hostCard(
+          const FocusFloatingCard(
+            data: FocusFloatingData(
+              isRunning: false,
+              isBreak: false,
+              isRinging: false,
+              remainingSeconds: 600,
+              totalSeconds: 1500,
+              taskTitle: '复习',
+            ),
+          ),
+          size: const Size(320, 300),
+        ),
+      );
+      expect(find.text('专注悬浮窗'), findsOneWidget);
+      expect(find.byIcon(Icons.picture_in_picture_alt_rounded), findsOneWidget);
+      expect(find.text('复习'), findsOneWidget);
+      expect(find.text('已暂停'), findsOneWidget);
+      expect(find.byKey(const ValueKey('focus-floating-time')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('shows the unbound hint only when it has room for details', (tester) async {
+      await tester.pumpWidget(
+        _hostCard(
+          const FocusFloatingCard(
+            data: FocusFloatingData(
+              isRunning: true,
+              isBreak: false,
+              isRinging: false,
+              remainingSeconds: 600,
+              totalSeconds: 1500,
+            ),
+          ),
+          size: const Size(320, 300),
+        ),
+      );
+      expect(find.text('未绑定任务'), findsOneWidget);
+      expect(find.text('专注悬浮窗'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('expanded layout has no overflow at threshold size', (tester) async {
+      await tester.pumpWidget(
+        _hostCard(
+          const FocusFloatingCard(
+            data: FocusFloatingData(
+              isRunning: true,
+              isBreak: false,
+              isRinging: false,
+              remainingSeconds: 600,
+              totalSeconds: 1500,
+              taskTitle: '复习',
+            ),
+          ),
+          size: const Size(220, 168),
+        ),
+      );
+      expect(find.byKey(const ValueKey('focus-floating-card')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('FocusFloatingCard drag and resize gestures', () {
+    testWidgets('resize grip resizes without starting a window drag', (tester) async {
+      var windowDragStarts = 0;
+      var resizeUpdates = 0;
+      await tester.pumpWidget(
+        _hostCard(
+          FocusFloatingCard(
+            data: const FocusFloatingData(
+              isRunning: true,
+              isBreak: false,
+              isRinging: false,
+              remainingSeconds: 600,
+              totalSeconds: 1500,
+            ),
+            onPanStart: (_) => windowDragStarts++,
+            onResizeStart: (_) {},
+            onResizeUpdate: (_) => resizeUpdates++,
+            onResizeEnd: (_) {},
+          ),
+        ),
+      );
+      expect(find.byTooltip('拖动调整悬浮窗大小'), findsOneWidget);
+      await tester.drag(
+        find.byTooltip('拖动调整悬浮窗大小'),
+        const Offset(60, 40),
+      );
+      await tester.pump();
+      expect(resizeUpdates, greaterThan(0));
+      expect(windowDragStarts, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('dragging the timer area starts a window drag', (tester) async {
+      var windowDragStarts = 0;
+      await tester.pumpWidget(
+        _hostCard(
+          FocusFloatingCard(
+            data: const FocusFloatingData(
+              isRunning: true,
+              isBreak: false,
+              isRinging: false,
+              remainingSeconds: 600,
+              totalSeconds: 1500,
+            ),
+            onPanStart: (_) => windowDragStarts++,
+            onPanUpdate: (_) {},
+            onPanEnd: (_) {},
+          ),
+        ),
+      );
+      await tester.drag(
+        find.byKey(const ValueKey('focus-floating-time')),
+        const Offset(-40, -50),
+      );
+      await tester.pump();
+      expect(windowDragStarts, 1);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('In-app floating overlay host', () {
-    testWidgets('shows current task or unbound state, drags, toggles and closes', (
+    testWidgets('shows a compact square, drags, toggles and closes', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -195,22 +447,24 @@ void main() {
       await service.setEnabled(true);
       await tester.pump();
       expect(find.byKey(const ValueKey('focus-floating-card')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const ValueKey('focus-floating-card'))),
+        const Size(kFocusFloatingCompactSize, kFocusFloatingCompactSize),
+      );
+      expect(find.text('专注悬浮窗'), findsNothing);
       expect(find.text('未绑定任务'), findsNothing);
-      expect(find.text('专注悬浮窗'), findsOneWidget);
-      expect(find.byKey(const ValueKey('focus-floating-time')), findsOneWidget);
       expect(find.text('准备专注'), findsNothing);
       expect(find.byKey(const ValueKey('focus-floating-status')), findsNothing);
 
       pomodoro.setTask(id: 'task-1', title: '撰写项目周报');
       await tester.pump();
-      expect(find.text('撰写项目周报'), findsOneWidget);
-      expect(find.text('未绑定任务'), findsNothing);
-      expect(find.text('准备专注'), findsNothing);
+      expect(find.text('撰写项目周报'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('focus-floating-toggle')));
       await tester.pump();
       expect(pomodoro.isRunning, isTrue);
-      expect(find.text('专注中'), findsOneWidget);
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      expect(find.text('专注中'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('focus-floating-toggle')));
       await tester.pump();
@@ -219,54 +473,26 @@ void main() {
       final before = tester.getTopLeft(
         find.byKey(const ValueKey('focus-floating-card')),
       );
-      await tester.drag(find.text('专注悬浮窗'), const Offset(-90, -140));
+      await tester.drag(
+        find.byKey(const ValueKey('focus-floating-time')),
+        const Offset(-90, -140),
+      );
       await tester.pump();
       final after = tester.getTopLeft(
         find.byKey(const ValueKey('focus-floating-card')),
       );
       expect(after.dx, lessThan(before.dx));
       expect(after.dy, lessThan(before.dy));
-      expect(tester.getBottomRight(find.byKey(const ValueKey('focus-floating-card'))).dy, lessThanOrEqualTo(844));
+      expect(
+        tester.getBottomRight(find.byKey(const ValueKey('focus-floating-card'))).dy,
+        lessThanOrEqualTo(844),
+      );
 
       await tester.tap(find.byKey(const ValueKey('focus-floating-close')));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(service.enabled, isFalse);
       expect(find.byKey(const ValueKey('focus-floating-card')), findsNothing);
       expect(find.text('主页面内容'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('renders ringing state and stop-prompt action', (tester) async {
-      final data = const FocusFloatingData(
-        isRunning: false,
-        isBreak: false,
-        isRinging: true,
-        remainingSeconds: 0,
-        totalSeconds: 1500,
-        taskTitle: '复习',
-      );
-      var toggled = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('zh'),
-          supportedLocales: APPi18n.supportedLocales,
-          localizationsDelegates: APPi18n.localizationsDelegates,
-          theme: ThemeData(useMaterial3: true),
-          home: Scaffold(
-            body: Center(
-              child: FocusFloatingCard(
-                data: data,
-                onToggleTimer: () => toggled = true,
-              ),
-            ),
-          ),
-        ),
-      );
-      expect(find.text('时间到'), findsOneWidget);
-      expect(find.text('停止提示'), findsOneWidget);
-      expect(find.text('00:00'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('focus-floating-toggle')));
-      expect(toggled, isTrue);
       expect(tester.takeException(), isNull);
     });
   });

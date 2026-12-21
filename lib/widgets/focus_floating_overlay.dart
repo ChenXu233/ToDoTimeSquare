@@ -35,14 +35,15 @@ class _FocusFloatingOverlayHostState
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
-        final cardWidth = (width - 24).clamp(240.0, 316.0).toDouble();
+        // 与原生悬浮窗一致的紧凑方形，不展示标题/状态/拖拽圆点。
+        const cardWidth = kFocusFloatingCompactSize;
+        const cardHeight = kFocusFloatingCompactSize;
         final minX = 8.0;
         final minY = 8.0;
         final maxX = (width - cardWidth - 8)
             .clamp(minX, double.infinity)
             .toDouble();
-        // 卡片高度随绑定/未绑定任务略有变化，预留保守高度避免底部溢出。
-        final maxY = (height - 262)
+        final maxY = (height - cardHeight - 8)
             .clamp(minY, double.infinity)
             .toDouble();
         final defaultPosition = Offset(maxX, maxY);
@@ -70,6 +71,7 @@ class _FocusFloatingOverlayHostState
               left: position.dx,
               top: position.dy,
               width: cardWidth,
+              height: cardHeight,
               child: FocusFloatingCard(
                 data: FocusFloatingData.fromPomodoro(pomodoro),
                 onClose: () => service.setEnabled(false),

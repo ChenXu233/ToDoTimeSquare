@@ -6,6 +6,29 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+/// 托盘右键菜单里的一项：可点击的操作，或不可点击的信息行。
+class TrayMenuEntry {
+  final String label;
+  final VoidCallback? onSelected;
+  final bool isSeparator;
+
+  const TrayMenuEntry._(this.label, this.onSelected, {this.isSeparator = false});
+
+  /// 仅展示的信息（禁用项），例如当前时间与任务。
+  const TrayMenuEntry.info(String label) : this._(label, null);
+
+  /// 可点击的菜单操作。
+  const TrayMenuEntry.action(String label, VoidCallback onSelected)
+      : this._(label, onSelected);
+
+  const TrayMenuEntry.separator() : this._('', null, isSeparator: true);
+
+  bool get isEnabled => !isSeparator && onSelected != null;
+}
+
+/// 每次弹出托盘右键菜单时调用，用于读取最新的计时、任务与开关状态。
+typedef TrayMenuBuilder = List<TrayMenuEntry> Function();
+
 /// 桌面端后台运行服务：负责系统托盘、关闭窗口隐藏到托盘、恢复窗口和退出。
 ///
 /// 仅在 Windows / macOS / Linux 上注册原生托盘与窗口事件；其他平台和单元测试
@@ -38,6 +61,9 @@ class DesktopBackgroundService extends ChangeNotifier {
   String _showLabel = 'Show Window';
   String _exitLabel = 'Quit';
   String _tooltip = 'Todo Time Square';
+  TrayMenuBuilder? _menuBuilder;
+  Menu? _contextMenu;
+  List<MenuItem> _contextMenuItems = const <MenuItem>[];
 
   bool get enabled => _enabled;
   bool get loaded => _loaded;
@@ -83,7 +109,12 @@ class DesktopBackgroundService extends ChangeNotifier {
     }
   }
 
-  /// 更新界面语言对应的托盘菜单文案。
+  /// 设置托盘右键菜单的内容生成器；每次弹出前调用，读取最新状态。
+  void setTrayMenuBuilder(TrayMenuBuilder? builder) {
+    _menuBuilder = builder;
+  }
+
+  /// 更新界面语言对应的兜底菜单文案。
   void updateLabels({
     required String showWindow,
     required String exitApp,
@@ -98,9 +129,31 @@ class DesktopBackgroundService extends ChangeNotifier {
     if (tooltip != null) _tooltip = tooltip;
     if (_trayIcon != null) {
       _trayIcon!.setTooltip(_tooltip);
-      unawaited(_rebuildMenu());
     }
   }
+
+  @visibleForTesting
+  List<TrayMenuEntry> debugBuildMenuEntries() =>
+      _menuBuilder?.call() ?? _defaultMenuEntries();
+
+  /// 供集成验证直接触发与托盘右键相同的菜单流程。
+  @visibleForTesting
+  Future<void> debugShowContextMenu() => _showContextMenu();
+
+  @visibleForTesting
+  Menu? get debugContextMenu => _contextMenu;
+
+  @visibleForTesting
+  List<MenuItem> get debugContextMenuItems => _contextMenuItems;
+
+  List<TrayMenuEntry> _defaultMenuEntries() => [
+    TrayMenuEntry.action(_showLabel, showWindow),
+    const TrayMenuEntry.separator(),
+    TrayMenuEntry.action(
+      _exitLabel,
+      () => unawaited(quitApplication()),
+    ),
+  ];
 
   Future<void> setEnabled(bool value) async {
     if (_enabled == value) return;
@@ -138,14 +191,16 @@ class DesktopBackgroundService extends ChangeNotifier {
       tray.iconSize = const Size(18, 18).toNative();
       tray.isIconTemplate = false;
       tray.setTooltip(_tooltip);
-      tray.setContextMenuTrigger(ContextMenuTrigger.rightClicked);
+      // 不用系统的自动弹出：右键时在 Dart 侧按最新状态重建菜单，再主动弹出。
+      tray.setContextMenuTrigger(ContextMenuTrigger.none);
       tray.addListener((event) {
-        if (event is TrayIconClickedEvent ||
+        if (event is TrayIconRightClickedEvent) {
+          unawaited(_showContextMenu());
+        } else if (event is TrayIconClickedEvent ||
             event is TrayIconDoubleClickedEvent) {
           showWindow();
         }
       });
-      await _rebuildMenu();
       tray.setVisible(true);
       notifyListeners();
     } catch (e) {
@@ -155,31 +210,52 @@ class DesktopBackgroundService extends ChangeNotifier {
     }
   }
 
-  Future<void> _rebuildMenu() async {
-    if (_trayIcon == null) return;
+  /// 用当前状态构建并弹出一个类似 QQ/网盘的托盘右键菜单。
+  Future<void> _showContextMenu() async {
+    final tray = _trayIcon;
+    if (tray == null) return;
+    final menu = Menu.create();
+    if (menu == null) return;
+    final items = <MenuItem>[];
     try {
-      final menu = Menu.create();
-      if (menu == null) return;
-      final showItem = MenuItem.createWithLabelAndType(
-        _showLabel,
-        MenuItemType.normal,
-      );
-      showItem?.addListener((event) {
-        if (event is MenuItemClickedEvent) showWindow();
-      });
-      final exitItem = MenuItem.createWithLabelAndType(
-        _exitLabel,
-        MenuItemType.normal,
-      );
-      exitItem?.addListener((event) {
-        if (event is MenuItemClickedEvent) unawaited(quitApplication());
-      });
-      menu.addItem(showItem);
-      menu.addSeparator();
-      menu.addItem(exitItem);
-      _trayIcon!.setContextMenu(menu);
+      final entries = _menuBuilder?.call() ?? _defaultMenuEntries();
+      for (final entry in entries) {
+        if (entry.isSeparator) {
+          menu.addSeparator();
+          continue;
+        }
+        final item = MenuItem.createWithLabelAndType(
+          entry.label,
+          MenuItemType.normal,
+        );
+        if (item == null) continue;
+        item.isEnabled = entry.isEnabled;
+        final onSelected = entry.onSelected;
+        if (onSelected != null) {
+          item.addListener((event) {
+            if (event is MenuItemClickedEvent) onSelected();
+          });
+        }
+        menu.addItem(item);
+        items.add(item);
+      }
     } catch (e) {
       debugPrint('Desktop tray menu build failed: $e');
+      return;
+    }
+    // 菜单与菜单项在点击回调送达前保持 Dart 侧引用，避免被 GC 提前释放。
+    _contextMenu = menu;
+    _contextMenuItems = items;
+    try {
+      tray.setContextMenu(menu);
+      // 光标位于屏幕底部托盘区，菜单向上、向右对齐光标弹出（与系统托盘菜单一致）。
+      final strategy = PositioningStrategy.cursorPosition();
+      final opened = strategy != null && menu.open(strategy, Placement.topEnd);
+      if (!opened) {
+        tray.openContextMenu();
+      }
+    } catch (e) {
+      debugPrint('Desktop tray menu show failed: $e');
     }
   }
 

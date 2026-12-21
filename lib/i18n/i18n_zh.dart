@@ -876,7 +876,7 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get focusFloatingDescription =>
-      '在始终置顶的迷你窗口中显示本次专注的任务与倒计时；桌面原生窗口不可用时在应用内显示可拖动的悬浮卡片；未绑定任务时显示“未绑定任务”。';
+      '在始终置顶的迷你方形窗口中仅显示倒计时与开始/暂停按钮；可拖动右下角放大以查看任务、标题与状态，拖动任意空白处移动窗口；桌面原生窗口不可用时在应用内显示可拖动的悬浮卡片。';
 
   @override
   String get focusFloatingTitle => '专注悬浮窗';
@@ -922,6 +922,23 @@ class APPi18nZh extends APPi18n {
 
   @override
   String get focusFloatingStopPrompt => '停止提示';
+
+  @override
+  String get focusFloatingResize => '拖动调整悬浮窗大小';
+
+  @override
+  String get trayOpenMainWindow => '打开主窗口';
+
+  @override
+  String get trayOpenFloatingWindow => '打开悬浮窗';
+
+  @override
+  String get trayCloseFloatingWindow => '关闭悬浮窗';
+
+  @override
+  String trayTaskLabel(String title) {
+    return '任务：$title';
+  }
 
   @override
   String get dagView => 'DAG 图';

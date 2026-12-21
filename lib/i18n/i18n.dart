@@ -1795,7 +1795,7 @@ abstract class APPi18n {
   /// No description provided for @focusFloatingDescription.
   ///
   /// In en, this message translates to:
-  /// **'Keep the current focus task and countdown visible in an always-on-top mini window, or in an in-app floating card where native windows are unavailable. Shows “No task bound” when no task is selected.'**
+  /// **'Show only the countdown and start/pause button in a tiny always-on-top square window. Drag the bottom-right corner to enlarge it for the task, title and status, or drag anywhere blank to move it. An in-app draggable card is used where native windows are unavailable.'**
   String get focusFloatingDescription;
 
   /// No description provided for @focusFloatingTitle.
@@ -1887,6 +1887,36 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'Stop prompt'**
   String get focusFloatingStopPrompt;
+
+  /// No description provided for @focusFloatingResize.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to resize floating window'**
+  String get focusFloatingResize;
+
+  /// No description provided for @trayOpenMainWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Main Window'**
+  String get trayOpenMainWindow;
+
+  /// No description provided for @trayOpenFloatingWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Floating Window'**
+  String get trayOpenFloatingWindow;
+
+  /// No description provided for @trayCloseFloatingWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Floating Window'**
+  String get trayCloseFloatingWindow;
+
+  /// Task label shown in the tray context menu
+  ///
+  /// In en, this message translates to:
+  /// **'Task: {title}'**
+  String trayTaskLabel(String title);
 
   /// No description provided for @dagView.
   ///
