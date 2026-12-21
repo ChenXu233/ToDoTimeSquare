@@ -2,6 +2,27 @@
 
 ---
 
+## 🔖 V0.11.8
+
+**发布日期:** 2026-12-21
+
+**版本号:** 0.11.7 → 0.11.8
+
+---
+
+## 🐛 修复
+
+- **悬浮卡片调整尺寸时更顺滑**：根因是拖拽缩放角时每次指针移动都在 Dart UI 线程同步调用 `window.setSize`（同步 `SetWindowPos` 会阻塞悬浮窗 UI 线程），同时原生悬浮窗内叠加了多层实时 `BackdropFilter`；现在 Windows 悬浮窗尺寸调整改由 runner 平台线程通过 `todotimesquare/floating_window` 通道异步执行 `SetWindowPos`，Dart 侧按约 60Hz 合并、去重缩放请求并在松开时应用最终尺寸；原生悬浮窗背景毛玻璃由系统亚克力负责，传入 `backdropBlur: 0` 跳过冗余 Flutter 模糊；每秒倒计时仅通过 `ValueNotifier` 重建卡片而不是整个 `MaterialApp`；`GlassContainer` 在 `blur <= 0` 时跳过 `BackdropFilter`；
+- **托盘右键菜单打开期间计时继续渲染**：根因是 `nativeapi` 的 `Menu.open` 在 Windows 直接调用阻塞的 `TrackPopupMenu`，菜单关闭前一直占用 Dart UI 线程，悬浮窗轮询与主窗口动画都会停住；现在 Windows 托盘右键菜单改由 runner 平台线程构建并弹出原生 Win32 菜单（保留动态条目、置灰信息行、分隔线、深色主题与光标上方右对齐），选中结果经 `todotimesquare/tray_menu` 通道返回后执行对应动作；同一时间只允许一个菜单打开，原生通道不可用时保留原 `nativeapi` 回退实现；
+
+## 🧪 质量
+
+- `flutter analyze` 0 issue；全量 268 个测试通过（新增 `backdropBlur: 0` 不产生 `BackdropFilter`、`GlassContainer` 玻璃层、`FocusFloatingData` 相等性等回归断言）；
+- Windows Release 与 Debug 实机验证：托盘右键菜单保持打开 3.6 秒期间悬浮窗倒计时从 24:59 持续走到 24:55，菜单「暂停」生效，主窗口隐藏时菜单打开与「打开主窗口」正常；拖拽缩放角可放大到 691×563 物理像素并正常切换展开布局，全程无异常日志；
+- Windows Release 与 Web Release 本地构建通过；
+
+---
+
 ## 🔖 V0.11.7
 
 **发布日期:** 2026-12-21

@@ -33,6 +33,7 @@ class GlassButton extends StatelessWidget {
     return _GlassButtonSurface(
       onTap: onPressed,
       primary: primary,
+      blur: 20,
       foreground: foreground,
       height: height,
       padding: padding,
@@ -74,6 +75,7 @@ class GlassIconButton extends StatelessWidget {
   final double iconSize;
   final BorderRadius? borderRadius;
   final bool primary;
+  final double blur;
 
   const GlassIconButton({
     super.key,
@@ -84,6 +86,7 @@ class GlassIconButton extends StatelessWidget {
     this.iconSize = 17,
     this.borderRadius,
     this.primary = false,
+    this.blur = 20,
   });
 
   @override
@@ -93,6 +96,7 @@ class GlassIconButton extends StatelessWidget {
     return _GlassButtonSurface(
       onTap: onPressed,
       primary: primary,
+      blur: blur,
       foreground: foreground,
       height: size,
       padding: EdgeInsets.zero,
@@ -111,6 +115,7 @@ class _GlassButtonSurface extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final bool primary;
+  final double blur;
   final Color foreground;
   final double height;
   final EdgeInsetsGeometry padding;
@@ -121,6 +126,7 @@ class _GlassButtonSurface extends StatefulWidget {
     required this.child,
     required this.onTap,
     required this.primary,
+    required this.blur,
     required this.foreground,
     required this.height,
     required this.padding,
@@ -188,7 +194,7 @@ class _GlassButtonSurfaceState extends State<_GlassButtonSurface> {
               child: GlassContainer(
                 color: Colors.white,
                 opacity: opacity,
-                blur: 20,
+                blur: widget.blur,
                 borderRadius: widget.borderRadius,
                 border: Border.all(color: borderColor, width: 1),
                 padding: widget.padding,

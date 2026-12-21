@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'tray_menu_opener.dart';
+
 /// 托盘右键菜单里的一项：可点击的操作，或不可点击的信息行。
 class TrayMenuEntry {
   final String label;
@@ -64,6 +66,7 @@ class DesktopBackgroundService extends ChangeNotifier {
   TrayMenuBuilder? _menuBuilder;
   Menu? _contextMenu;
   List<MenuItem> _contextMenuItems = const <MenuItem>[];
+  bool _contextMenuOpen = false;
 
   bool get enabled => _enabled;
   bool get loaded => _loaded;
@@ -211,14 +214,48 @@ class DesktopBackgroundService extends ChangeNotifier {
   }
 
   /// 用当前状态构建并弹出一个类似 QQ/网盘的托盘右键菜单。
+  /// Windows 上菜单由 runner 的平台线程弹出，Dart UI 线程在菜单打开期间保持
+  /// 自由，计时悬浮窗与主窗口动画不会停顿。
   Future<void> _showContextMenu() async {
     final tray = _trayIcon;
-    if (tray == null) return;
+    if (tray == null || _contextMenuOpen) return;
+    final entries = _menuBuilder?.call() ?? _defaultMenuEntries();
+    _contextMenuOpen = true;
+    try {
+      if (supportsNonBlockingNativeTrayMenu) {
+        final selected = await showNonBlockingNativeTrayMenu([
+          for (final entry in entries)
+            TrayMenuSpec(
+              label: entry.label,
+              enabled: entry.isEnabled,
+              separator: entry.isSeparator,
+            ),
+        ]);
+        if (selected != null) {
+          if (selected >= 0 && selected < entries.length) {
+            entries[selected].onSelected?.call();
+          }
+          return;
+        }
+        debugPrint(
+          'Native platform tray menu unavailable; falling back to in-process menu.',
+        );
+      }
+      await _showLegacyContextMenu(tray, entries);
+    } finally {
+      _contextMenuOpen = false;
+    }
+  }
+
+  /// 非 Windows 平台或后台菜单不可用时的原生菜单实现。
+  Future<void> _showLegacyContextMenu(
+    TrayIcon tray,
+    List<TrayMenuEntry> entries,
+  ) async {
     final menu = Menu.create();
     if (menu == null) return;
     final items = <MenuItem>[];
     try {
-      final entries = _menuBuilder?.call() ?? _defaultMenuEntries();
       for (final entry in entries) {
         if (entry.isSeparator) {
           menu.addSeparator();

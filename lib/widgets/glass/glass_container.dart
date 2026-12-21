@@ -27,43 +27,49 @@ class GlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = borderRadius ?? BorderRadius.circular(DesignTokens.radiusLarge);
+    final content = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color.withAlpha(((opacity) * 255).round()),
+        borderRadius: radius,
+        border:
+            border ??
+            Border.all(
+              color: Colors.white.withAlpha(((0.2) * 255).round()),
+              width: 1.0,
+            ),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            color.withAlpha(((opacity + 0.05) * 255).round()),
+            color.withAlpha(((opacity) * 255).round()),
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(((0.05) * 255).round()),
+            blurRadius: 10,
+            spreadRadius: 0,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: child,
+    );
     return Container(
       margin: margin,
       child: ClipRRect(
-        borderRadius: borderRadius ?? BorderRadius.circular(DesignTokens.radiusLarge),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              color: color.withAlpha(((opacity) * 255).round()),
-              borderRadius: borderRadius ?? BorderRadius.circular(DesignTokens.radiusLarge),
-              border:
-                  border ??
-                  Border.all(
-                    color: Colors.white.withAlpha(((0.2) * 255).round()),
-                    width: 1.0,
-                  ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  color.withAlpha(((opacity + 0.05) * 255).round()),
-                  color.withAlpha(((opacity) * 255).round()),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(((0.05) * 255).round()),
-                  blurRadius: 10,
-                  spreadRadius: 0,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: child,
-          ),
-        ),
+        borderRadius: radius,
+        // blur <= 0 时跳过高开销的 BackdropFilter（例如背景已由系统亚克力
+        // 模糊的原生悬浮窗，或在缩放过程中不需要重复实时模糊的卡片）。
+        child: blur > 0
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                child: content,
+              )
+            : content,
       ),
     );
   }

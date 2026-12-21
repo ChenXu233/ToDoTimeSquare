@@ -96,6 +96,32 @@ class FocusFloatingData {
     'languageCode': languageCode,
     'isDark': isDark,
   };
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is FocusFloatingData &&
+        other.isRunning == isRunning &&
+        other.isBreak == isBreak &&
+        other.isRinging == isRinging &&
+        other.remainingSeconds == remainingSeconds &&
+        other.totalSeconds == totalSeconds &&
+        other.taskTitle == taskTitle &&
+        other.languageCode == languageCode &&
+        other.isDark == isDark;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    isRunning,
+    isBreak,
+    isRinging,
+    remainingSeconds,
+    totalSeconds,
+    taskTitle,
+    languageCode,
+    isDark,
+  );
 }
 
 /// 把秒数格式化成悬浮窗上的 mm:ss 文本。
@@ -167,6 +193,10 @@ class FocusFloatingCard extends StatelessWidget {
   final GestureDragUpdateCallback? onResizeUpdate;
   final GestureDragEndCallback? onResizeEnd;
 
+  /// 玻璃层使用的背景模糊半径。原生悬浮窗已由系统亚克力负责模糊，传 0 可
+  /// 跳过多层 BackdropFilter，缩放时更顺滑。
+  final double backdropBlur;
+
   const FocusFloatingCard({
     super.key,
     required this.data,
@@ -179,6 +209,7 @@ class FocusFloatingCard extends StatelessWidget {
     this.onResizeStart,
     this.onResizeUpdate,
     this.onResizeEnd,
+    this.backdropBlur = 20,
   });
 
   bool get _draggable =>
@@ -302,7 +333,7 @@ class FocusFloatingCard extends StatelessWidget {
         key: const ValueKey('focus-floating-card'),
         color: isDark ? Colors.black : Colors.white,
         opacity: 0.1,
-        blur: 20,
+        blur: backdropBlur,
         // 与 Windows 11 DWM 原生圆角一致，避免 DWM 裁剪与卡片圆角错位露底。
         borderRadius: DesignTokens.borderRadiusSmall(),
         padding: EdgeInsets.zero,
@@ -514,6 +545,7 @@ class FocusFloatingCard extends StatelessWidget {
           size: size,
           iconSize: size * 0.45,
           borderRadius: DesignTokens.borderRadiusMedium(),
+          blur: backdropBlur,
         ),
         const SizedBox(width: 10),
         GlassIconButton(
@@ -525,6 +557,7 @@ class FocusFloatingCard extends StatelessWidget {
           iconSize: size * 0.5,
           borderRadius: DesignTokens.borderRadiusMedium(),
           primary: true,
+          blur: backdropBlur,
         ),
       ],
     );
@@ -543,6 +576,7 @@ class FocusFloatingCard extends StatelessWidget {
       size: size,
       iconSize: iconSize,
       borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
+      blur: backdropBlur,
     );
   }
 
@@ -555,7 +589,7 @@ class FocusFloatingCard extends StatelessWidget {
     return GlassContainer(
       color: isDark ? Colors.white : Colors.black,
       opacity: isDark ? 0.05 : 0.04,
-      blur: 20,
+      blur: backdropBlur,
       borderRadius: DesignTokens.borderRadiusMedium(),
       border: Border.all(
         color: isDark ? Colors.white.withAlpha(28) : const Color(0x180B2833),
@@ -568,7 +602,7 @@ class FocusFloatingCard extends StatelessWidget {
           GlassContainer(
             color: accent,
             opacity: isDark ? 0.12 : 0.10,
-            blur: 20,
+            blur: backdropBlur,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: accent.withAlpha(isDark ? 70 : 64),
@@ -610,7 +644,7 @@ class FocusFloatingCard extends StatelessWidget {
     return GlassContainer(
       color: isDark ? Colors.white : Colors.black,
       opacity: isDark ? 0.05 : 0.04,
-      blur: 20,
+      blur: backdropBlur,
       borderRadius: DesignTokens.borderRadiusMedium(),
       border: Border.all(
         color: isDark ? Colors.white.withAlpha(28) : const Color(0x180B2833),
@@ -646,7 +680,7 @@ class FocusFloatingCard extends StatelessWidget {
     return GlassContainer(
       color: accent,
       opacity: isDark ? 0.12 : 0.10,
-      blur: 20,
+      blur: backdropBlur,
       borderRadius: BorderRadius.circular(999),
       border: Border.all(
         color: accent.withAlpha(isDark ? 95 : 80),

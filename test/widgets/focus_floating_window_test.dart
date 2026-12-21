@@ -54,6 +54,8 @@ void main() {
         isDark: true,
       );
       final copy = FocusFloatingData.fromMap(bound.toMap());
+      expect(copy, bound);
+      expect(copy.hashCode, bound.hashCode);
       expect(copy.hasBoundTask, isTrue);
       expect(copy.taskTitle, '写周报');
       expect(copy.isRunning, isTrue);
@@ -345,6 +347,38 @@ void main() {
         ),
       );
       expect(find.byKey(const ValueKey('focus-floating-card')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('FocusFloatingCard glass layers', () {
+    testWidgets('backdropBlur 0 removes BackdropFilter layers', (tester) async {
+      const data = FocusFloatingData(
+        isRunning: true,
+        isBreak: false,
+        isRinging: false,
+        remainingSeconds: 600,
+        totalSeconds: 1500,
+        taskTitle: '复习',
+      );
+      await tester.pumpWidget(
+        _hostCard(
+          const FocusFloatingCard(data: data),
+          size: const Size(320, 300),
+        ),
+      );
+      expect(find.byType(BackdropFilter), findsWidgets);
+
+      await tester.pumpWidget(
+        _hostCard(
+          const FocusFloatingCard(data: data, backdropBlur: 0),
+          size: const Size(320, 300),
+        ),
+      );
+      expect(find.byType(BackdropFilter), findsNothing);
+      expect(find.byKey(const ValueKey('focus-floating-card')), findsOneWidget);
+      expect(find.text('24:00'), findsNothing);
+      expect(find.text('10:00'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

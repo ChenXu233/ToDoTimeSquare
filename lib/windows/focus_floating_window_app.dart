@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show MethodCall;
+import 'package:flutter/services.dart' show MethodCall, MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 import '../i18n/i18n.dart';
@@ -20,6 +20,10 @@ const WindowMethodChannel _controlChannel = WindowMethodChannel(
 const WindowMethodChannel _hostChannel = WindowMethodChannel(
   focusFloatingHostChannel,
   mode: ChannelMode.unidirectional,
+);
+
+const MethodChannel _floatingWindowChannel = MethodChannel(
+  'todotimesquare/floating_window',
 );
 
 void _applyWindowsBackdrop(Window window, {required bool isDark}) {
@@ -131,13 +135,19 @@ class FocusFloatingWindowApp extends StatefulWidget {
 }
 
 class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
-  FocusFloatingData _data = const FocusFloatingData(
-    isRunning: false,
-    isBreak: false,
-    isRinging: false,
-    remainingSeconds: 0,
-    totalSeconds: 0,
-  );
+  final ValueNotifier<FocusFloatingData> _dataNotifier =
+      ValueNotifier<FocusFloatingData>(
+        const FocusFloatingData(
+          isRunning: false,
+          isBreak: false,
+          isRinging: false,
+          remainingSeconds: 0,
+          totalSeconds: 0,
+        ),
+      );
+
+  FocusFloatingData get _data => _dataNotifier.value;
+
   Timer? _pollTimer;
   bool _fetching = false;
   ListenerId? _windowListenerId;
@@ -145,6 +155,69 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   bool _closing = false;
   Offset? _resizeStartGlobal;
   Size? _resizeStartSize;
+
+  // 拖拽缩放时把高频指针事件合并到约 60Hz 的窗口尺寸更新，避免一次手势内
+  // 多次同步 SetWindowPos 引起布局/表面重建抖动。
+  static const Duration _resizeInterval = Duration(milliseconds: 16);
+  Timer? _resizeFlushTimer;
+  Size? _pendingResizeSize;
+  Size? _lastRequestedResizeSize;
+  DateTime? _lastResizeAppliedAt;
+
+  void _cancelPendingResize() {
+    _resizeFlushTimer?.cancel();
+    _resizeFlushTimer = null;
+    _pendingResizeSize = null;
+  }
+
+  void _applyPendingResize() {
+    _resizeFlushTimer?.cancel();
+    _resizeFlushTimer = null;
+    final pending = _pendingResizeSize;
+    final window = widget.window;
+    if (pending == null || window == null) return;
+    _pendingResizeSize = null;
+    _lastResizeAppliedAt = DateTime.now();
+    _lastRequestedResizeSize = pending;
+    if (Platform.isWindows) {
+      // 通过 runner 的平台线程异步调整尺寸：SetWindowPos 与引擎表面重建
+      // 都不再占用悬浮窗的 Dart UI 线程，拖动缩放角时保持流畅。
+      unawaited(_resizeWindowsWindow(pending));
+    } else {
+      window.setSize(pending.toNative(), false);
+    }
+  }
+
+  Future<void> _resizeWindowsWindow(Size size) async {
+    try {
+      await _floatingWindowChannel.invokeMethod<void>('resize', {
+        'width': size.width,
+        'height': size.height,
+      });
+    } catch (e) {
+      debugPrint('Floating window resize failed: $e');
+    }
+  }
+
+  void _queueResize(Size size) {
+    if (_pendingResizeSize == size) return;
+    if (_lastRequestedResizeSize == size) {
+      // 回到已经请求过的尺寸：丢弃尚未发送的中间尺寸，避免停在旧值上。
+      _resizeFlushTimer?.cancel();
+      _resizeFlushTimer = null;
+      _pendingResizeSize = null;
+      return;
+    }
+    _pendingResizeSize = size;
+    final now = DateTime.now();
+    final last = _lastResizeAppliedAt;
+    final elapsed = last == null ? _resizeInterval : now.difference(last);
+    if (elapsed >= _resizeInterval) {
+      _applyPendingResize();
+      return;
+    }
+    _resizeFlushTimer ??= Timer(_resizeInterval - elapsed, _applyPendingResize);
+  }
 
   @override
   void initState() {
@@ -209,12 +282,18 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
       final result = await _controlChannel.invokeMethod<dynamic>('getState');
       if (!mounted || result is! Map) return;
       final next = FocusFloatingData.fromMap(result);
-      if (next.toMap().toString() != _data.toMap().toString()) {
-        final darkChanged = next.isDark != _data.isDark;
-        setState(() => _data = next);
-        if (Platform.isWindows && darkChanged) {
-          _applyWindowsBackdrop(widget.window!, isDark: next.isDark);
-        }
+      final previous = _data;
+      if (next == previous) return;
+      final darkChanged = next.isDark != previous.isDark;
+      final chromeChanged =
+          darkChanged || next.languageCode != previous.languageCode;
+      // 每秒倒计时只通知卡片本身重建，不再重建整个 MaterialApp。
+      _dataNotifier.value = next;
+      if (chromeChanged && mounted) {
+        setState(() {});
+      }
+      if (Platform.isWindows && darkChanged) {
+        _applyWindowsBackdrop(widget.window!, isDark: next.isDark);
       }
     } catch (e) {
       debugPrint('Focus floating window state fetch failed: $e');
@@ -262,11 +341,18 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     }
   }
 
+  void _handleResizeStart(DragStartDetails details) {
+    _cancelPendingResize();
+    _lastResizeAppliedAt = null;
+    _lastRequestedResizeSize = null;
+    _resizeStartGlobal = details.globalPosition;
+    _resizeStartSize = MediaQuery.sizeOf(context);
+  }
+
   void _handleResizeUpdate(DragUpdateDetails details) {
     final startGlobal = _resizeStartGlobal;
     final startSize = _resizeStartSize;
-    final window = widget.window;
-    if (startGlobal == null || startSize == null || window == null) return;
+    if (startGlobal == null || startSize == null) return;
     final delta = details.globalPosition - startGlobal;
     final width = (startSize.width + delta.dx)
         .clamp(kFocusFloatingCompactSize, kFocusFloatingMaxSize)
@@ -274,12 +360,21 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     final height = (startSize.height + delta.dy)
         .clamp(kFocusFloatingCompactSize, kFocusFloatingMaxSize)
         .toDouble();
-    window.setSize(Size(width, height).toNative(), false);
+    _queueResize(Size(width, height));
+  }
+
+  void _handleResizeEnd(DragEndDetails details) {
+    _applyPendingResize();
+    _lastResizeAppliedAt = null;
+    _resizeStartGlobal = null;
+    _resizeStartSize = null;
   }
 
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _cancelPendingResize();
+    _dataNotifier.dispose();
     final listenerId = _windowListenerId;
     if (listenerId != null) {
       widget.window?.removeListener(listenerId);
@@ -317,10 +412,14 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
         ),
       ),
       themeMode: _data.isDark ? ThemeMode.dark : ThemeMode.light,
-      home: Builder(
-        builder: (context) {
+      home: ValueListenableBuilder<FocusFloatingData>(
+        valueListenable: _dataNotifier,
+        builder: (context, data, _) {
           return FocusFloatingCard(
-            data: _data,
+            data: data,
+            // 原生窗口背景由系统亚克力模糊；省去多层 Flutter BackdropFilter，
+            // 大幅降低缩放窗口时每帧的离屏模糊开销。
+            backdropBlur: 0,
             onClose: () => unawaited(_close()),
             onToggleTimer: () => unawaited(_toggleTimer()),
             onOpenPomodoro: () => unawaited(_openPomodoro()),
@@ -332,15 +431,9 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
                 widget.window?.startDragging();
               }
             },
-            onResizeStart: (details) {
-              _resizeStartGlobal = details.globalPosition;
-              _resizeStartSize = MediaQuery.sizeOf(context);
-            },
+            onResizeStart: _handleResizeStart,
             onResizeUpdate: _handleResizeUpdate,
-            onResizeEnd: (_) {
-              _resizeStartGlobal = null;
-              _resizeStartSize = null;
-            },
+            onResizeEnd: _handleResizeEnd,
           );
         },
       ),
