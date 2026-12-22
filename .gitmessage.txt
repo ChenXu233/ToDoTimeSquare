@@ -1,16 +1,15 @@
-# emoji代码 type(scope): 主题（中文）
+# emoji type(scope): 主题（中文，≤50字，末尾不加句号）；跨模块可省略 (scope)
 #
-# 主体内容（可选）
+# 主体（可选：写清为什么改、怎么改）
+# 页脚（可选：BREAKING CHANGE: ... 或 关闭 #issue号）
 #
-# 页脚（可选）
+# Types（emoji 与 type 一一对应）：
+# ✨ feat | 🐛 fix | 📝 docs | 💄 style | ♻️ refactor | ⚡ perf | ✅ test | 🏗️ build | 🔧 chore | 🚀 ci
+# 常用 scope（小写英文 [a-z0-9-]+）：core, db, ui, todo, pomodoro, statistics, floating, planning, ai, auth, sync, server, i18n, router, deps
 #
-# Types: ✨feat, 🐛fix, 📝docs, 💄style, ♻️refactor, ⚡️perf, ✅test, 🔧chore, 🚀ci, 🔖release
-# Scopes: core, db, ui, screen, widget, provider, repo, i18n, router, dep
-#
-# 示例:
+# 示例：
 # ✨ feat(db): 添加批量删除待办功能
-# 🐛 fix(provider): 修复计时器后台恢复问题
+# 🐛 fix(floating): 修复悬浮窗缩放卡顿
 #
-# 发版格式: 🔖 V1.0.0: 发版标题
-#
-# 保存后 git 将使用此消息进行提交。
+# 发版提交头部：🔖 V<版本>: <发版标题>（完整规则见 docs/how-to/release.md）
+# 完整规范见 docs/reference/commit-convention.md；# 开头行会被 Git 自动忽略

@@ -1,134 +1,164 @@
-<div align="center">
+# Todo Time Square
 
-# Todo Time Square ⏰✅
-
-[![Flutter](https://img.shields.io/badge/Flutter-3.52%20beta-02569B?logo=flutter)](https://flutter.dev)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![CI](https://github.com/ChenXu233/ToDoTimeSquare/actions/workflows/ci.yaml/badge.svg)](https://github.com/ChenXu233/ToDoTimeSquare/actions/workflows/ci.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 
 **自由选择 · 专注执行**
 
-</div>
+Todo Time Square 是一款把开放任务池、番茄钟、任务依赖规划、习惯追踪与专注统计结合起来的跨平台应用。任务默认保存在本地数据库，不强制预先排完一整天；需要多设备同步时可登录账号做增量同步。
 
-Todo Time Square 是一款面向追求灵活节奏用户的生产力应用：把无强制顺序的开放任务池、可定制的番茄钟、习惯追踪、标签与专注统计结合起来，并支持账号认证与多设备增量同步。
+## 在线体验与下载
 
-## 功能一览
+- **在线完整版（Web + 后端同源服务）**：<https://todotime.chenxu233.cn>
+- **GitHub Pages 静态预览**：<https://chenxu233.github.io/ToDoTimeSquare/>（纯静态 Web 客户端，构建时不注入后端地址，默认请求 `http://localhost:8000`，适合界面预览；需要完整云同步请用上方在线完整版或本地同源服务）
+- **桌面与移动端安装包**：[GitHub Releases](https://github.com/ChenXu233/ToDoTimeSquare/releases)
 
-- **任务管理**：主任务/子任务、拖拽排序（持久化保存）、重要程度、预计时长、计划开始时间、标签；DAG 前置依赖（成环校验、阻塞/可开始状态）；
-- **任务规划**：DAG 依赖图与按天甘特图视图，统一查看任务依赖与时间块排期；
-- **桌面后台运行与系统提示**：Windows/macOS/Linux 支持系统托盘；关闭窗口可隐藏到托盘继续计时；托盘右键弹出动态菜单（当前倒计时/状态、任务、打开主窗口、打开/关闭悬浮窗、继续/暂停、退出应用），左键可唤回主窗口；结束提示可选系统通知或全屏强制停止提示；
-- **专注悬浮窗**：番茄钟页或设置页一键开启；桌面端默认是 132×132 的始终置顶、实时毛玻璃透明方形迷你窗——只显示倒计时、进度条与两个等大的图标按钮（打开主窗口、开始/继续/暂停）及关闭按钮，不显示标题、logo、状态文字与拖拽圆点；拖动空白处移动，拖动右下角可缩放，放大后自适应展示标题、任务与状态；其他平台/原生窗口不可用时显示同样紧凑的应用内可拖动悬浮卡片；
-- **番茄钟**：专注/休息阶段、自定义时长与提醒方式、结束时统计入账，可配合背景音乐；
-- **习惯追踪**：每日/每周习惯、连续打卡天数、今日打卡进度；
-- **统计报表**：统一玻璃拟态的响应式统计页——今日专注 Hero 概览、7/30 天趋势切换（缺失日期补零、本地化星期、悬浮详情、合计/日均/最佳日）、任务完成率环与重要性分布、Top 5 可展开专注排行、紧凑习惯打卡区；
-- **云同步**：FastAPI 后端 + JWT 认证，本地变更增量上传、服务端变更事务合并与冲突解决；
-- **AI 任务拆解与排期 Agent**：支持 Claude 与 OpenAI 兼容服务（自定义 API Key / Base URL / 模型），AI 将任务拆解为子任务并给出依赖与时长，自动拆成时间块、避开已有排期并写入计划开始时间；
-- **数据与界面**：JSON/CSV 导入导出、中英文国际化、浅色/深色主题与 Liquid Glass 风格组件；
-- **多平台**：Windows、Linux、macOS、Android、iOS、Web。
+## 功能概览
+
+- **任务管理**：开放任务池、父子子任务、拖拽排序、重要程度、预计时长、计划开始时间、标签；DAG 前置依赖与自依赖/成环校验。
+- **任务规划与 AI 拆解**：依赖图与按天甘特图；支持 Claude 与 OpenAI 兼容服务（自定义 API Key / Base URL / 模型），将大任务拆解为带依赖与时间块的子任务草稿，预览确认后写入计划。
+- **番茄钟与提醒**：专注/休息计时、自定义时长与提醒方式，支持背景音乐、系统通知或全屏强制停止提示；结束自动记入专注记录。
+- **桌面后台与托盘**：桌面端系统托盘、关闭窗口隐藏后台继续计时；托盘右键优先使用应用自绘统一菜单（Linux Wayland 等场景回退系统原生菜单）。
+- **专注悬浮窗**：桌面优先打开置顶无边框迷你窗（支持亚克力毛玻璃与拖拽缩放），其他平台或原生窗口不可用时回退为应用内悬浮卡片。
+- **习惯与统计**：每日/每周习惯、打卡与连续天数；今日概览、趋势、任务完成率与重要性分布、专注排行。
+- **数据与个性化**：账号认证、增量云同步与冲突处理；JSON/CSV 数据导出（不提供文件导入）；中英文界面、浅色/深色主题、玻璃拟态组件；支持 Windows、macOS、Linux、Android、iOS、Web。
 
 ## 技术栈
 
-| 层 | 技术 |
-| --- | --- |
-| 客户端 | Flutter 3.52.0-0.2.pre (beta) / Dart 3.15、Provider、go_router |
-| 桌面悬浮窗 | `desktop_multi_window` 子引擎 + `nativeapi`/`window_manager` 原生窗口控制 |
-| 本地存储 | Drift + SQLite（schema v6，含任务依赖表、迁移与索引） |
-| 敏感数据 | `flutter_secure_storage`（自动迁移旧的 SharedPreferences 令牌/API Key） |
-| 后端 | FastAPI、SQLAlchemy Async、SQLite、python-jose、bcrypt、PDM |
-| 质量保障 | `flutter analyze`、`flutter test`、`pytest`、GitHub Actions PR 门禁 |
+| 层 | 选型与说明 | 版本与依赖出处 |
+| --- | --- | --- |
+| 客户端 | Flutter / Dart、`provider`、`go_router`、`material_ui` / `cupertino_ui` | [`pubspec.yaml`](pubspec.yaml)；CI 固定的 Flutter SDK 见 [`ci.yaml`](.github/workflows/ci.yaml) |
+| 本地数据 | Drift + SQLite；令牌与 AI Key 存于 `flutter_secure_storage` | [`app_database.dart`](lib/models/database/app_database.dart)、[`secure_storage_service.dart`](lib/services/secure_storage_service.dart) |
+| 桌面集成 | `desktop_multi_window`、`tray_manager`、`window_manager`、`nativeapi` 与平台通道 / Win32 FFI | [`pubspec.yaml`](pubspec.yaml)、[`lib/windows/`](lib/windows/) |
+| 线上服务端 | Rust：`axum` + `rusqlite` + `rust-embed`（内嵌 Flutter Web 与 API 同进程服务） | [`backend-rs/Cargo.toml`](backend-rs/Cargo.toml)、[`backend-rs/`](backend-rs/) |
+| Python 服务端 | FastAPI + SQLAlchemy Async + PDM（仓库内保留实现，PR CI 仍执行其测试） | [`backend/pyproject.toml`](backend/pyproject.toml)、[`backend/`](backend/) |
 
 ## 快速开始
 
-### 1. 客户端
+### 环境要求
 
-要求 Flutter `3.52.0-0.2.pre`（beta，Dart 3.15）或包含 `flutter/flutter#197347` 多引擎 ANGLE 崩溃修复的更新版本；Flutter `3.50.3` 稳定版存在 Windows 双引擎同时重绘时随机闪退的问题，请勿用于构建桌面端。
+- **Flutter SDK**：桌面端多窗口共用 ANGLE，旧稳定版存在双引擎同时重绘崩溃问题（`flutter/flutter#197347`）。请使用包含该修复的 SDK；仓库与 CI 当前使用 `3.52.0-0.2.pre`（beta，Dart 3.15）。版本号与 CI 保持一致：`ci.yaml` / `release.yaml` / `deploy-server.yml` 中的 `FLUTTER_VERSION`。
+- **Rust 工具链**（运行 `backend-rs` 需要）：stable 版 `cargo` / `rustc`。
+- **Python 3.11 与 PDM**（仅在运行 Python 版 `backend` 时需要）。
+- **Linux 桌面构建依赖**（Ubuntu/Debian 示例）：
+
+```bash
+sudo apt-get update
+sudo apt-get install -y clang cmake ninja-build pkg-config \
+  libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev libjsoncpp-dev \
+  libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+```
+
+其中 `libgtk-3-dev libx11-dev libxi-dev` 也是 CI 中 `nativeapi` / 托盘构建钩子的系统依赖。
+
+### 1. 运行客户端
 
 ```powershell
 flutter pub get
-flutter run -d windows   # 或 android / ios / macos / linux / chrome
+flutter run -d windows   # 也可换成 macos / linux / android / ios / chrome
 ```
 
-> Linux 构建桌面后台托盘使用 `nativeapi`/`tray_manager`，需要额外安装 `libx11-dev libxi-dev`（以及 GTK 3 开发库）。
-
-生成 Drift 数据库代码：
+- Drift 生成的 `.g.dart` 已提交在仓库中，普通运行无需先跑代码生成；修改 Drift 表或 `@DriftAccessor` 仓储后执行：
 
 ```powershell
 dart run build_runner build --delete-conflicting-outputs
 ```
 
-### 2. 后端
+- 修改 `lib/i18n/*.arb` 后执行 `flutter gen-l10n`（配置见 [`l10n.yaml`](l10n.yaml)）。
 
-要求 Python 3.11 与 PDM。
+### 2. 启动本地后端（二选一）
+
+两者默认都监听 `http://localhost:8000`，接口契约保持一致；不要同时启动在同一端口上。
+
+**方式 A：Rust 服务 `backend-rs`（与线上一致，推荐）**
 
 ```powershell
-cd backend
-Copy-Item .env.example .env
-# 编辑 .env：JWT_SECRET_KEY 填入强随机值；CORS_ORIGINS 填允许访问的 Web 来源
-pdm install --dev
-pdm run dev              # http://localhost:8000
+cd backend-rs
+cargo run
 ```
 
-生产环境请设置 `ENVIRONMENT=production`：此时缺少 `JWT_SECRET_KEY`、使用占位符或长度不足 16 的密钥都会导致服务拒绝启动；CORS 不再允许通配符 `*`。
+- 开发环境未设置 `JWT_SECRET_KEY` 时使用内置开发密钥即可启动；`backend-rs` 只读取进程环境变量，不自动加载 `.env` 文件。配置项与接口见 [`docs/reference/server.md`](docs/reference/server.md)。
+- 直接 `cargo run` 编译进二进制的 `backend-rs/web_dist` 默认只有占位页，因此此时主要用 API；把 Flutter Web 一并内嵌访问同源页面的步骤见 [`docs/reference/server.md`](docs/reference/server.md#本地内嵌-web-联调)。
 
-## 测试与 CI
+**方式 B：Python 服务 `backend`（FastAPI）**
 
 ```powershell
-# Flutter
+cd backend
+Copy-Item .env.example .env   # Linux/macOS: cp .env.example .env
+pdm install -G dev
+pdm run dev                   # uvicorn --reload，http://localhost:8000
+```
+
+Python 服务会读取 `backend/.env` 与环境变量；接口文档可在启动后打开 `/docs`（仅 FastAPI 提供 Swagger UI）。
+
+### 3. 让客户端连接后端与云同步
+
+- 默认服务端地址是 `http://localhost:8000`。编译/运行时可统一指定初始认证与同步地址：
+
+```powershell
+flutter run -d windows --dart-define=TODOTIME_API_BASE=http://localhost:8000
+# Android 模拟器访问宿主机：
+flutter run -d emulator-5554 --dart-define=TODOTIME_API_BASE=http://10.0.2.2:8000
+```
+
+- 登录后在「设置」中手动同步，或打开自动同步；同步请求会带上登录获得的 Bearer Token。`--dart-define=TODOTIME_API_BASE=...` 决定编译期默认地址；在设置页填入合法 `http(s)` 地址后，认证与同步请求都会立即使用新地址，重启后也会自动恢复已保存地址。跨端口 Web 联调需在后端 `CORS_ORIGINS` 中加入前端来源，详见 [`docs/reference/server.md`](docs/reference/server.md)。
+- AI 拆解在「设置」中配置服务商与 API Key 后使用；Key 保存在系统安全存储中，不经过自建后端转发。
+
+## 常用检查
+
+```powershell
+# Flutter 静态检查、测试与覆盖率门槛（排除生成文件）
 flutter analyze
 flutter test --no-pub --coverage
-dart run tool/check_coverage.dart 50   # 可维护源码覆盖率门槛（排除 .g.dart / i18n 生成文件）
+dart run tool/check_coverage.dart 50
 
-# 仅在 UI 变化需要更新统计页截图基线时运行
-flutter test --no-pub --update-goldens test/screens/statistics/statistics_golden_test.dart
+# Rust 后端测试（PR CI 与部署工作流都会执行）
+cargo test --locked --manifest-path backend-rs/Cargo.toml
 
-# Backend
+# Python 后端测试（PR CI 执行）
 cd backend
+pdm install -G dev
 pdm run pytest -q
 ```
 
-- `.github/workflows/ci.yaml`：push（main/dev）与 PR 时执行 Flutter 静态检查 + 测试 + 覆盖率门槛（50%，排除生成文件）+ 覆盖率归档，以及后端 pytest（配置、CORS、认证接口与 `/sync` 上传/鉴权/权限）；Flutter SDK 与 pub 缓存由 `subosito/flutter-action` 的 `cache: true` 自动管理，后端额外用 `actions/cache` 缓存 PDM/pip 下载；
-- 发布工作流中 Android 额外缓存 Gradle caches + wrapper（按 Gradle 配置与 lockfile 哈希）；
-- `.github/workflows/release.yaml`：仅在推送 `v*` 标签或手动触发（`workflow_dispatch`）时运行；标签名必须与 `pubspec.yaml` 的 `version` 一致（例如 `version: 0.12.0` ↔ 标签 `v0.12.0`），手动触发时若标签不存在则自动在所选提交上创建，若已指向其他提交则拒绝发布并提示升级版本号；iOS、macOS、Android（有/无 Impeller）、Web、Linux、Windows 全部构建成功后才发布 GitHub Release；普通 main/dev push 不触发多平台 Release；
-- `.github/workflows/deploy_pages.yaml`：推送 main 或手动触发时构建并部署 GitHub Pages；`.github/workflows/deploy-server.yml`：推送 `v*` 标签或手动触发时构建 Web + Rust 镜像并部署生产服务；
-- 客户端已迁移到 `package:material_ui/material_ui.dart` / `package:cupertino_ui/cupertino_ui.dart`，`flutter analyze` 当前为 0 issue，CI 直接以严格模式作为门禁。
+仅在统计页 UI 变更需要更新截图基线时运行：
 
-## 项目结构
-
-```text
-lib/
-  main.dart                 应用入口与 Provider 组装
-  routes/                   路由配置
-  models/                   Drift 表定义/数据库/实体/仓库/统计 DTO
-  providers/                页面状态与领域逻辑（Todo/Habit/Statistics/Pomodoro/Sync 等）
-  services/                 同步、认证、AI、导出、通知、安全存储等
-  screens/                  页面与组件
-  widgets/                  通用玻璃拟态、错误态、同步冲突等组件
-  windows/                  桌面专注悬浮窗子应用与悬浮窗协议辅助
-  i18n/                     生成的多语言资源
-backend/
-  app/                      FastAPI 路由、模型、配置、同步与认证服务
-  tests/                    后端配置/安全/认证/同步接口测试
-docs/                       AI 任务系统与 Liquid Glass 设计文档
-test/                       Flutter 单元/仓储/Provider/服务/Widget/Golden 测试
-tool/                       CI 辅助脚本（覆盖率门槛检查）
+```powershell
+flutter test --no-pub --update-goldens test/screens/statistics/statistics_golden_test.dart
 ```
 
-## 数据与同步约定
+## 仓库地图
 
-- 任务手动排序保存在 `todos.sort_order`；同一父任务下未完成任务按 `sort_order` 升序、`created_at` 降序；
-- 任务 DAG 依赖保存在 `task_dependencies(todo_id, depends_on_todo_id)`；Provider 在写入前统一校验自依赖、缺失任务与循环依赖；AI 排期会避开未完成任务的已有时间块，并将超长任务拆为有顺序依赖的时间块；
-- 桌面后台运行由 `tray_manager` 与 `nativeapi` 窗口事件实现；关闭窗口请求在后台模式下被取消并隐藏到托盘，托盘右键菜单按最新状态重建并以 `Placement.topEnd` 弹出，菜单里的“退出应用”才会真正关闭进程；由于 tray_manager 0.9（nativeapi）的托盘宿主窗口建在 Dart UI 线程上，而该线程没有 Win32 消息循环，桌面端由 `windows_message_pump.dart` 定时 `PeekMessageW`/`DispatchMessageW` 抽送该线程的消息，否则托盘左右键事件不会到达；
-专注悬浮窗开启状态保存在 `focus_floating_window_enabled`；桌面子引擎通过 `mixin.one/desktop_multi_window` 创建独立窗口，通过 `WindowMethodChannel` 的 `focus_floating_control` 通道读取主窗口状态并发送开始/暂停、打开番茄钟、关闭悬浮窗命令；子引擎 8 秒内未报到时主窗口自动回退到应用内悬浮卡片；Windows 原生窗口以 `hiddenAtLaunch` 创建并由子引擎按窗口类名查找 HWND，默认尺寸 132×132，使用 `SetWindowCompositionAttribute` 的 `ACCENT_ENABLE_ACRYLICBLURBEHIND`（`accentFlags=0`，不叠高不透明度深色层）实时采样窗口下方内容并在显示后再次应用；圆角使用 Win32 无边框样式 + DWM 原生圆角偏好（`SetWindowRgn` 裁不到 DWM 亚克力层），卡片复用 `GlassContainer` 的 `0.10` 透明度/默认模糊 20/默认白边；关闭悬浮窗时主窗口经 `focus_floating_host` 通道发送 `closeSelf` 让子窗口真正销毁（不是停在屏外），再次开启时重新创建子窗口；右下角角标通过 `window.setSize` 拖拽缩放（最小 132×132，最大 560×560），达到 220×168 后切换为展示标题、logo、任务、状态的扩展布局；macOS 使用 HUD 材质，Linux 使用透明背景；
-- **Windows 多引擎 ANGLE 崩溃修复（Flutter 3.52 beta）**：`flutter/flutter#197347` 中多个 Flutter 引擎共用 ANGLE `StateManager11`，在计时器等双引擎同时重绘时会随机 `0xC0000005` 崩溃；Flutter 3.50.3 即使关闭 Impeller 改用 Skia 仍共用 ANGLE，无法根治。项目与 CI 升级到包含上游 ANGLE/多线程修复的 `3.52.0-0.2.pre` beta，移除 `third_party/desktop_multi_window` 副本与关闭 Impeller 的临时开关，恢复 pub 版 `desktop_multi_window ^0.3.1` 和默认 Impeller。等包含该修复的稳定版发布后可直接改用稳定版；
-- 同步合并服务端记录时保留服务端 `updated_at`，整批合并处于同一事务中；同步完成后会刷新 Todo/Habit/Tag/Statistics Provider 的内存缓存；
-- 账号 token 与 Claude API Key 存储在系统安全存储中；旧版本 SharedPreferences 中的明文值会在首次读取时迁移并清理。
+| 目录 | 职责 |
+| --- | --- |
+| `lib/` | Flutter 客户端：入口装配、路由、页面、Provider、仓储、服务、玻璃组件与桌面子窗口入口 |
+| `test/` | Flutter 单元、仓储、服务、Widget 与 Golden 测试 |
+| `backend-rs/` | Rust 服务端（API + 内嵌 Web 静态资源）及 Docker 构建上下文 |
+| `backend/` | Python FastAPI 服务端实现与 pytest 测试 |
+| `deploy/server/` | 生产 Compose、Caddy、OpenResty 配置模板与环境变量示例 |
+| `.github/workflows/` | PR CI、多平台 Release、生产服务部署与 GitHub Pages 部署 |
+| `tool/` | 覆盖率门槛检查脚本 |
+| `docs/` | 项目文档（导航见下节） |
 
-## 统计页约定
+## 文档导航
 
-- `StatisticsRepository.getDailyStats(days)` 总是返回从今天向前连续的 `days` 个自然日（无记录补零），趋势图按真实日期绑定；
-- 概览、任务完成率与专注排行均在 SQL 层聚合：排行按 `task_id` 分组统计全部历史记录，不再只取最近 100 条；
-- 趋势范围由 `StatisticsProvider.range`（7/30 天）控制，切换只重载趋势相关查询；
-- 统计页 Widget 测试覆盖 390/800/1280 三种宽度、范围切换、排行展开、空状态、打卡交互与中文本地化，并包含三张 screenshot golden 基线。
+文档按读者需要放在不同目录，不在文件名上加优先级编号：
+
+- **快速上手（tutorial）**：由上方「快速开始」承担，暂不单独建 `docs/tutorial/`；出现超越快速开始、面向新手的完整演练教程时再建。
+- **完成任务（how-to）**：
+  - [生产部署、首次初始化与回滚](docs/how-to/deployment.md)
+  - [版本发布流程与发布说明](docs/how-to/release.md)
+- **查阅事实（reference）**：
+  - [服务端配置、接口与同步参考](docs/reference/server.md)
+  - [Commit 提交规范](docs/reference/commit-convention.md)
+- **理解设计（explanation）**：
+  - [架构与模块边界](docs/explanation/architecture.md)
+- **决策与实施进度**：
+  - [ADR 索引与状态](docs/adr/README.md)
+- **给 AI agent 的规则**：
+  - [AGENTS.md](AGENTS.md)（文档同步责任、仓库约束与裁决流程；人类上手命令不在此重复）
 
 ## 许可证
 
-MIT，详见 `LICENSE`。
+MIT，详见 [LICENSE](LICENSE)。
