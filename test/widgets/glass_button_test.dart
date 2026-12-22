@@ -20,33 +20,35 @@ void main() {
     final semantics = tester.ensureSemantics();
     var buttonTaps = 0;
     var iconTaps = 0;
-    await tester.pumpWidget(_host(
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GlassButton(
-            key: const ValueKey('glass-button'),
-            label: '开始计时',
-            icon: Icons.play_arrow_rounded,
-            primary: true,
-            onPressed: () => buttonTaps++,
-          ),
-          const SizedBox(height: 8),
-          GlassButton(
-            key: const ValueKey('glass-button-disabled'),
-            label: '不可用',
-            onPressed: null,
-          ),
-          const SizedBox(height: 8),
-          GlassIconButton(
-            key: const ValueKey('glass-icon-button'),
-            icon: Icons.open_in_new_rounded,
-            semanticLabel: '打开番茄钟',
-            onPressed: () => iconTaps++,
-          ),
-        ],
+    await tester.pumpWidget(
+      _host(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GlassButton(
+              key: const ValueKey('glass-button'),
+              label: '开始计时',
+              icon: Icons.play_arrow_rounded,
+              primary: true,
+              onPressed: () => buttonTaps++,
+            ),
+            const SizedBox(height: 8),
+            GlassButton(
+              key: const ValueKey('glass-button-disabled'),
+              label: '不可用',
+              onPressed: null,
+            ),
+            const SizedBox(height: 8),
+            GlassIconButton(
+              key: const ValueKey('glass-icon-button'),
+              icon: Icons.open_in_new_rounded,
+              semanticLabel: '打开番茄钟',
+              onPressed: () => iconTaps++,
+            ),
+          ],
+        ),
       ),
-    ));
+    );
 
     expect(find.bySemanticsLabel('开始计时'), findsOneWidget);
     expect(find.bySemanticsLabel('不可用'), findsOneWidget);
@@ -54,7 +56,9 @@ void main() {
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await gesture.addPointer(location: Offset.zero);
     addTearDown(gesture.removePointer);
-    await gesture.moveTo(tester.getCenter(find.byKey(const ValueKey('glass-button'))));
+    await gesture.moveTo(
+      tester.getCenter(find.byKey(const ValueKey('glass-button'))),
+    );
     await tester.pump(const Duration(milliseconds: 200));
     final hovered = tester.widget<AnimatedScale>(
       find.descendant(
@@ -87,21 +91,23 @@ void main() {
   });
 
   testWidgets('紧凑悬浮卡片复用玻璃图标按钮并在方形尺寸下不溢出', (tester) async {
-    await tester.pumpWidget(_host(
-      const SizedBox(
-        width: kFocusFloatingCompactSize,
-        height: kFocusFloatingCompactSize,
-        child: FocusFloatingCard(
-          data: FocusFloatingData(
-            isRunning: false,
-            isBreak: false,
-            isRinging: false,
-            remainingSeconds: 1500,
-            totalSeconds: 1500,
+    await tester.pumpWidget(
+      _host(
+        const SizedBox(
+          width: kFocusFloatingCompactSize,
+          height: kFocusFloatingCompactSize,
+          child: FocusFloatingCard(
+            data: FocusFloatingData(
+              isRunning: false,
+              isBreak: false,
+              isRinging: false,
+              remainingSeconds: 1500,
+              totalSeconds: 1500,
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('未绑定任务'), findsNothing);
@@ -111,7 +117,7 @@ void main() {
     final card = tester.widget<GlassContainer>(
       find.byKey(const ValueKey('focus-floating-card')),
     );
-    expect(card.opacity, 0.1);
+    expect(card.opacity, 0.28);
     expect(card.blur, 20);
     final button = tester.widget<GlassContainer>(
       find.descendant(

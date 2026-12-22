@@ -8,6 +8,7 @@ import 'glass_container.dart';
 class GlassButton extends StatelessWidget {
   final String label;
   final IconData? icon;
+  final Widget? iconWidget;
   final VoidCallback? onPressed;
   final bool primary;
   final double height;
@@ -18,6 +19,7 @@ class GlassButton extends StatelessWidget {
     super.key,
     required this.label,
     this.icon,
+    this.iconWidget,
     this.onPressed,
     this.primary = false,
     this.height = 40,
@@ -29,7 +31,7 @@ class GlassButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final foreground = scheme.onSurface;
+    final foreground = primary ? scheme.primary : scheme.onSurface;
     return _GlassButtonSurface(
       onTap: onPressed,
       primary: primary,
@@ -44,7 +46,10 @@ class GlassButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
+            if (iconWidget != null) ...[
+              iconWidget!,
+              const SizedBox(width: 7),
+            ] else if (icon != null) ...[
               Icon(icon, size: 17, color: foreground),
               const SizedBox(width: 7),
             ],
@@ -92,7 +97,7 @@ class GlassIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final foreground = scheme.onSurface;
+    final foreground = primary ? scheme.primary : scheme.onSurface;
     return _GlassButtonSurface(
       onTap: onPressed,
       primary: primary,
@@ -105,7 +110,9 @@ class GlassIconButton extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child: Center(child: Icon(icon, size: iconSize, color: foreground)),
+        child: Center(
+          child: Icon(icon, size: iconSize, color: foreground),
+        ),
       ),
     );
   }
@@ -160,11 +167,14 @@ class _GlassButtonSurfaceState extends State<_GlassButtonSurface> {
       );
     } else {
       opacity = _pressed
-          ? 0.16
+          ? 0.24
           : (_hovered
-                ? (widget.primary ? 0.44 : 0.34)
-                : (widget.primary ? 0.30 : 0.22));
-      borderColor = Colors.white.withAlpha(_hovered ? 235 : 190);
+                ? (widget.primary ? 0.48 : 0.40)
+                : (widget.primary ? 0.40 : 0.30));
+      final scheme = Theme.of(context).colorScheme;
+      borderColor = widget.primary
+          ? scheme.primary.withAlpha(_hovered ? 130 : 88)
+          : scheme.outlineVariant.withAlpha(_hovered ? 170 : 115);
     }
     return Semantics(
       button: true,
@@ -173,9 +183,7 @@ class _GlassButtonSurfaceState extends State<_GlassButtonSurface> {
       excludeSemantics: true,
       onTap: _enabled ? widget.onTap : null,
       child: MouseRegion(
-        cursor: _enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
+        cursor: _enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
         onEnter: _enabled ? (_) => setState(() => _hovered = true) : null,
         onExit: _enabled ? (_) => setState(() => _hovered = false) : null,
         child: GestureDetector(
