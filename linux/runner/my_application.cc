@@ -1,5 +1,7 @@
 #include "my_application.h"
 
+#include <cstdint>
+
 #include <flutter_linux/flutter_linux.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
@@ -74,7 +76,52 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   desktop_multi_window_plugin_set_window_created_callback(
-      [](FlPluginRegistry* registry) { fl_register_plugins(registry); });
+      [](FlPluginRegistry* registry) {
+        fl_register_plugins(registry);
+        FlPluginRegistrar* registrar =
+            fl_plugin_registry_get_registrar_for_plugin(
+                registry, "WindowNativeHandlePlugin");
+        if (!registrar) return;
+        FlView* flutter_view = fl_plugin_registrar_get_view(registrar);
+        GtkWindow* window =
+            flutter_view
+                ? GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(flutter_view)))
+                : nullptr;
+        if (window) {
+          g_autoptr(FlStandardMethodCodec) codec =
+              fl_standard_method_codec_new();
+          FlMethodChannel* channel = fl_method_channel_new(
+              fl_plugin_registrar_get_messenger(registrar),
+              "todotimesquare/window_native", FL_METHOD_CODEC(codec));
+          fl_method_channel_set_method_call_handler(
+              channel,
+              [](FlMethodChannel* /*channel*/, FlMethodCall* method_call,
+                 gpointer user_data) {
+                if (g_strcmp0(fl_method_call_get_name(method_call),
+                              "getWindowHandle") == 0) {
+                  g_autoptr(FlValue) value = fl_value_new_int(
+                      static_cast<int64_t>(reinterpret_cast<intptr_t>(
+                          user_data)));
+                  g_autoptr(FlMethodResponse) response =
+                      FL_METHOD_RESPONSE(fl_method_success_response_new(value));
+                  g_autoptr(GError) error = nullptr;
+                  if (!fl_method_call_respond(method_call, response, &error)) {
+                    g_warning("Failed to respond to window handle request: %s",
+                              error != nullptr ? error->message : "unknown");
+                  }
+                } else {
+                  g_autoptr(GError) error = nullptr;
+                  if (!fl_method_call_respond_not_implemented(method_call,
+                                                               &error)) {
+                    g_warning("Failed to respond to window request: %s",
+                              error != nullptr ? error->message : "unknown");
+                  }
+                }
+              },
+              g_object_ref(window), g_object_unref);
+        }
+        g_object_unref(registrar);
+      });
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

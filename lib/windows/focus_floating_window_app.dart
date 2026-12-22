@@ -8,10 +8,9 @@ import 'package:window_manager/window_manager.dart';
 import '../i18n/i18n.dart';
 import '../services/focus_floating_protocol.dart';
 import '../widgets/focus_floating_card.dart';
+import 'child_window_resolver.dart';
 import 'focus_floating_acrylic_stub.dart'
     if (dart.library.io) 'focus_floating_acrylic_io.dart';
-import 'focus_floating_lookup_stub.dart'
-    if (dart.library.io) 'focus_floating_lookup_io.dart';
 
 const WindowMethodChannel _controlChannel = WindowMethodChannel(
   focusFloatingControlChannel,
@@ -36,7 +35,7 @@ void _applyWindowsBackdrop(Window window, {required bool isDark}) {
 /// 在独立的桌面子引擎中运行专注悬浮窗。
 Future<void> runFocusFloatingWindow(String arguments) async {
   final mainWindowId = decodeFocusFloatingMainWindowId(arguments);
-  final window = await _resolveFloatingWindow(mainWindowId);
+  final window = await resolveCurrentChildWindow(mainWindowId: mainWindowId);
   if (window == null) {
     // 保持隐藏且不向主窗口报到，由主窗口的健康检查回退到应用内悬浮卡片。
     return;
@@ -62,31 +61,6 @@ Future<bool> maybeRunFocusFloatingWindow() async {
     debugPrint('Not a focus floating window engine: $e');
     return false;
   }
-}
-
-Future<Window?> _resolveFloatingWindow(int? mainWindowId) async {
-  if (Platform.isWindows) {
-    for (var attempt = 0; attempt < 30; attempt++) {
-      final window = findFocusFloatingSubwindow();
-      if (window != null) return window;
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-    }
-    return null;
-  }
-  for (var attempt = 0; attempt < 30; attempt++) {
-    final current = WindowManager.instance.getCurrent();
-    if (current != null &&
-        (mainWindowId == null || current.id != mainWindowId)) {
-      return current;
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 60));
-  }
-  final fallback = WindowManager.instance.getCurrent();
-  // 绝不把主窗口误当作悬浮窗来缩小/置顶；无法识别时返回 null，让主窗口回退到应用内卡片。
-  if (fallback == null || (mainWindowId != null && fallback.id == mainWindowId)) {
-    return null;
-  }
-  return fallback;
 }
 
 void _configureNativeWindow(Window window) {

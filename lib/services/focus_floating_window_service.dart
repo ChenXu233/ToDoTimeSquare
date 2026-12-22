@@ -181,7 +181,7 @@ class FocusFloatingWindowService extends ChangeNotifier {
   /// 关闭并销毁悬浮窗子窗口。旧实现只是把窗口停靠到屏幕外，引擎与窗口仍然
   /// 存活；系统在显示布局变化等时机可能把这种窗口移回屏幕，形成一个与主窗口
   /// 状态脱节、点击无响应的悬浮窗。这里改为通知子窗口自行关闭。
-  Future<void> _releaseNativeWindow() async {
+  Future<void> _releaseNativeWindow({int maxCloseAttempts = 20}) async {
     _nativeHealthCheck?.cancel();
     _nativeHealthCheck = null;
     final controller = _controller;
@@ -189,7 +189,10 @@ class FocusFloatingWindowService extends ChangeNotifier {
     _nativeWindowActive = false;
     if (controller == null) return;
     try {
-      final requested = await _invokeHostCommand('closeSelf');
+      final requested = await _invokeHostCommand(
+        'closeSelf',
+        attempts: maxCloseAttempts,
+      );
       if (!requested) {
         // 子引擎没有应答时，用插件隐藏兜底，至少不留下可见的残留窗口。
         await controller.hide();
@@ -199,20 +202,28 @@ class FocusFloatingWindowService extends ChangeNotifier {
     }
   }
 
-  Future<bool> _invokeHostCommand(String method) async {
-    for (var attempt = 0; attempt < 20; attempt++) {
+  Future<bool> _invokeHostCommand(String method, {int attempts = 20}) async {
+    for (var attempt = 0; attempt < attempts; attempt++) {
       try {
         await _hostControlChannel
             .invokeMethod<dynamic>(method)
             .timeout(const Duration(milliseconds: 500));
         return true;
       } catch (_) {
-        if (attempt < 19) {
+        if (attempt < attempts - 1) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
       }
     }
     return false;
+  }
+
+  /// 退出应用前销毁原生悬浮窗但保留用户的开启设置，供下次启动恢复。
+  Future<void> shutdownNativeWindow() async {
+    _nativeHealthCheck?.cancel();
+    _nativeHealthCheck = null;
+    await _releaseNativeWindow(maxCloseAttempts: 4);
+    _notifySafely();
   }
 
   void _notifySafely() {

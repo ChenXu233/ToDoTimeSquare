@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show Size;
+import 'dart:ui' show Brightness, PlatformDispatcher, Size;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
-import 'tray_menu_opener.dart';
+import 'focus_floating_window_service.dart';
+import 'tray_menu_platform.dart';
+import 'tray_menu_protocol.dart';
+import 'tray_menu_window_service.dart';
 
 /// 托盘右键菜单里的一项：可点击的操作，或不可点击的信息行。
 class TrayMenuEntry {
@@ -36,8 +39,13 @@ typedef TrayMenuBuilder = List<TrayMenuEntry> Function();
 /// 仅在 Windows / macOS / Linux 上注册原生托盘与窗口事件；其他平台和单元测试
 /// 中 [enableNative] 为 false 时只保留设置状态。
 class DesktopBackgroundService extends ChangeNotifier {
-  DesktopBackgroundService({bool enableNative = true})
-      : _nativeEnabled = enableNative;
+  DesktopBackgroundService({
+    bool enableNative = true,
+    TrayMenuRenderer? trayMenuRenderer,
+    TrayMenuPresenter? appMenuPresenter,
+  })  : _nativeEnabled = enableNative,
+        _trayMenuRendererOverride = trayMenuRenderer,
+        _appMenuPresenter = appMenuPresenter;
 
   static final DesktopBackgroundService instance = DesktopBackgroundService();
 
@@ -64,6 +72,9 @@ class DesktopBackgroundService extends ChangeNotifier {
   String _exitLabel = 'Quit';
   String _tooltip = 'Todo Time Square';
   TrayMenuBuilder? _menuBuilder;
+  TrayMenuAppearance Function()? _appearanceBuilder;
+  final TrayMenuRenderer? _trayMenuRendererOverride;
+  final TrayMenuPresenter? _appMenuPresenter;
   Menu? _contextMenu;
   List<MenuItem> _contextMenuItems = const <MenuItem>[];
   bool _contextMenuOpen = false;
@@ -73,6 +84,9 @@ class DesktopBackgroundService extends ChangeNotifier {
   bool get isInitialized => _initialized;
   bool get isWindowHidden => _windowHidden;
   bool get trayAvailable => _trayIcon != null;
+
+  TrayMenuRenderer get _trayMenuRenderer =>
+      _trayMenuRendererOverride ?? currentTrayMenuRenderer;
 
   /// 读取后台运行设置，并在桌面端安装托盘与窗口关闭监听。
   Future<void> initialize() async {
@@ -115,6 +129,13 @@ class DesktopBackgroundService extends ChangeNotifier {
   /// 设置托盘右键菜单的内容生成器；每次弹出前调用，读取最新状态。
   void setTrayMenuBuilder(TrayMenuBuilder? builder) {
     _menuBuilder = builder;
+  }
+
+  /// 设置自绘菜单所需的主题与语言读取器（主窗口构建时提供最新值）。
+  void setTrayMenuAppearanceBuilder(
+    TrayMenuAppearance Function()? builder,
+  ) {
+    _appearanceBuilder = builder;
   }
 
   /// 更新界面语言对应的兜底菜单文案。
@@ -213,33 +234,54 @@ class DesktopBackgroundService extends ChangeNotifier {
     }
   }
 
-  /// 用当前状态构建并弹出一个类似 QQ/网盘的托盘右键菜单。
-  /// Windows 上菜单由 runner 的平台线程弹出，Dart UI 线程在菜单打开期间保持
-  /// 自由，计时悬浮窗与主窗口动画不会停顿。
+  /// 用当前状态构建并弹出托盘右键菜单。
+  ///
+  /// Windows / macOS / Linux X11 默认弹出应用自绘的统一 Flutter 菜单窗口；
+  /// Linux Wayland（普通窗口无法定位到全局光标）或自绘窗口不可用时，回退到
+  /// 系统原生菜单，其中 Linux 由桌面宿主导出 SNI DBusMenu。
   Future<void> _showContextMenu() async {
     final tray = _trayIcon;
     if (tray == null || _contextMenuOpen) return;
     final entries = _menuBuilder?.call() ?? _defaultMenuEntries();
     _contextMenuOpen = true;
     try {
-      if (supportsNonBlockingNativeTrayMenu) {
-        final selected = await showNonBlockingNativeTrayMenu([
-          for (final entry in entries)
-            TrayMenuSpec(
-              label: entry.label,
-              enabled: entry.isEnabled,
-              separator: entry.isSeparator,
-            ),
-        ]);
+      if (_trayMenuRenderer == TrayMenuRenderer.appWindow) {
+        final appearance = _appearanceBuilder?.call() ??
+            TrayMenuAppearance(
+              isDark: PlatformDispatcher.instance.platformBrightness ==
+                  Brightness.dark,
+              languageCode: PlatformDispatcher.instance.locale.languageCode,
+            );
+        final request = TrayMenuShowRequest(
+          items: <TrayMenuSpec>[
+            for (final entry in entries)
+              TrayMenuSpec(
+                label: entry.label,
+                enabled: entry.isEnabled,
+                separator: entry.isSeparator,
+              ),
+          ],
+          isDark: appearance.isDark,
+          languageCode: appearance.languageCode,
+        );
+        int? selected;
+        try {
+          final presenter = _appMenuPresenter;
+          selected = presenter != null
+              ? await presenter(request)
+              : await TrayMenuWindowService.instance.showMenu(request);
+        } catch (e) {
+          debugPrint(
+            'App-drawn tray menu unavailable; falling back to native menu: $e',
+          );
+          selected = null;
+        }
         if (selected != null) {
           if (selected >= 0 && selected < entries.length) {
             entries[selected].onSelected?.call();
           }
           return;
         }
-        debugPrint(
-          'Native platform tray menu unavailable; falling back to in-process menu.',
-        );
       }
       await _showLegacyContextMenu(tray, entries);
     } finally {
@@ -247,7 +289,7 @@ class DesktopBackgroundService extends ChangeNotifier {
     }
   }
 
-  /// 非 Windows 平台或后台菜单不可用时的原生菜单实现。
+  /// Linux Wayland 或自绘菜单不可用时的原生菜单兜底实现。
   Future<void> _showLegacyContextMenu(
     TrayIcon tray,
     List<TrayMenuEntry> entries,
@@ -349,6 +391,22 @@ class DesktopBackgroundService extends ChangeNotifier {
     if (_exiting) return;
     _exiting = true;
     await _destroyTray();
+    // 先销毁独立的菜单/悬浮窗子引擎；否则主窗口销毁后它们仍会留在屏幕上，
+    // 直到进程退出才消失。退出过程中不修改悬浮窗的用户设置。
+    try {
+      await TrayMenuWindowService.instance
+          .shutdown()
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Tray menu shutdown failed: $e');
+    }
+    try {
+      await FocusFloatingWindowService.instance
+          .shutdownNativeWindow()
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Floating window shutdown failed: $e');
+    }
     final window = _window;
     if (window != null) {
       final listenerId = _windowListenerId;
@@ -356,8 +414,14 @@ class DesktopBackgroundService extends ChangeNotifier {
         window.removeListener(listenerId);
         _windowListenerId = null;
       }
+      // 若关闭流程因残留子窗口而未能及时结束进程，作为最后兜底强制退出。
+      final forceExitTimer = Timer(
+        const Duration(milliseconds: 500),
+        () => exit(0),
+      );
       final closed = window.close();
       if (!closed) {
+        forceExitTimer.cancel();
         exit(0);
       }
     } else {

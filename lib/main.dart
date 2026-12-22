@@ -31,6 +31,8 @@ import 'services/notification_service.dart';
 import 'services/desktop_background_service.dart';
 import 'services/focus_floating_window_service.dart';
 import 'windows/focus_floating_window_app.dart';
+import 'windows/tray_menu_window_app.dart';
+import 'services/tray_menu_protocol.dart';
 import 'widgets/focus_floating_card.dart';
 import 'widgets/focus_floating_overlay.dart';
 import 'widgets/forced_stop_prompt.dart';
@@ -46,6 +48,9 @@ Future<void> main([List<String> args = const <String>[]]) async {
   WidgetsFlutterBinding.ensureInitialized();
   // 桌面端独立悬浮窗子引擎：只运行迷你专注悬浮窗，不启动主界面/数据库。
   if (!_isTestEnvironment() && await maybeRunFocusFloatingWindow()) {
+    return;
+  }
+  if (!_isTestEnvironment() && await maybeRunTrayMenuWindow()) {
     return;
   }
   // 先让第一帧尽快出现，后续的数据库、窗口与插件初始化由启动画面背后的
@@ -283,6 +288,14 @@ class MyApp extends StatelessWidget {
               });
 
               if (i18n != null) {
+                // 自绘托盘菜单跟随当前主题与界面语言；每次弹出前读取最新值。
+                DesktopBackgroundService.instance.setTrayMenuAppearanceBuilder(
+                  () => TrayMenuAppearance(
+                    isDark: Theme.of(context).brightness == Brightness.dark,
+                    languageCode: Localizations.maybeLocaleOf(context)
+                        ?.languageCode,
+                  ),
+                );
                 // 托盘右键菜单：每次弹出前读取最新的计时/任务/悬浮窗状态。
                 DesktopBackgroundService.instance.setTrayMenuBuilder(() {
                   final pomodoro = context.read<PomodoroProvider>();
