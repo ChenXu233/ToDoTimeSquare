@@ -100,14 +100,15 @@ DAG 的图视图与甘特图在 `lib/screens/planning/`（`dag_graph_view.dart`�
 ### 专注悬浮窗的显示与回退链
 
 1. `FocusFloatingWindowService` 在桌面三平台且原生窗口支持时优先创建原生置顶无边框子窗口（Windows 先隐藏创建，配好材质与圆角后再显示，避免白框闪现）。
-2. 原生窗口创建失败，或子窗口在规定时间内没有与主窗口建立联系（健康检查）时，`showsInAppOverlay` 为真，改由应用内 `FocusFloatingOverlay` 显示悬浮卡片。
+2. 原生窗口创建失败，或子窗口在规定时间内没有与主窗口建立联系（健康检查）时，`showsInAppOverlay` 为真，改由应用内 `FocusFloatingOverlayHost` 显示悬浮卡片。
 3. 关闭悬浮窗时通过 host 通道发送 `closeSelf` **销毁子窗口引擎与窗口**，而不是把窗口停在屏幕外——否则系统窗口管理器可能把屏外窗口移回可视区域形成残留窗口。再次开启会重新创建干净的子引擎。
 4. 原生悬浮窗与悬浮卡片共用 `FocusFloatingCard`：紧凑尺寸下只展示倒计时、进度与核心图标操作；宽高同时达到源码中的展开阈值（`kFocusFloatingExpandedWidth` / `kFocusFloatingExpandedHeight`）后切换为含标题、任务与状态的扩展布局。具体像素值只看 `focus_floating_card.dart` 常量。
 
 ### Windows 透明亚克力与顺滑缩放的物理原因
 
-- **为什么不用系统 `VisualEffect` 或 `SetWindowRgn`**：Windows 11 DWM 自带 backdrop 主要模糊壁纸且带固定底色，透不出窗口下方的实时应用画面；`SetWindowRgn` 又裁不到 DWM 亚克力层。因此 `focus_floating_acrylic_io.dart` 用 `SetWindowCompositionAttribute` 的 `ACCENT_ENABLE_ACRYLICBLURBEHIND`（`accentFlags = 0`，不叠深色渐变层）采样窗口后方真实内容，再用 Win32 无边框样式加 `DwmSetWindowAttribute` 的原生圆角偏好裁出圆角；失败才退回 `window.setVisualEffect(VisualEffect.blur)`。
-- **为什么缩放走平台线程**：Windows 拖拽角标连续移动时，若每次指针事件都在 Dart UI 线程同步调 `window.setSize`（同步 `SetWindowPos` + 表面重建），窗口会抖动卡顿。现在 `focus_floating_window_app.dart` 先把请求按约 60Hz 节流合并去重，再通过 `todotimesquare/floating_window` 通道交给 runner 平台线程异步执行 `SetWindowPos`；非 Windows 平台仍走 `window.setSize`。
+- **统一由 runner C++ 配置子窗口外观与几何**：Windows 子窗口的原生外观、DWM 参数与位置尺寸由 [`child_window_chrome.cpp`](../../windows/runner/child_window_chrome.cpp) 挂在 `todotimesquare/window_native` 通道上、在窗口所属平台线程统一执行，Dart 侧通过 [`child_window_native.dart`](../../lib/windows/child_window_native.dart) 调用；不在 Dart UI 线程交叉调用 `nativeapi` 的 `setFrameless`/`setVisualEffect`/`setBounds` 与自写 `SetWindowLong`（两套非客户区状态会互相覆盖）。无边框外观保留 `WS_OVERLAPPEDWINDOW` 样式并在子类化 `WM_NCCALCSIZE` 返回 0，使客户区铺满整个窗口矩形，同时让 DWM 按 `DWMWA_WINDOW_CORNER_PREFERENCE`（`DWMWCP_ROUND`，8 逻辑像素）裁剪外轮廓并绘制原生阴影；卡片外层 `borderRadius` 使用原生返回的实际圆角半径，避免卡片圆角与窗口裁剪错位露出外圈底色。
+- **为什么用 `accentFlags = 2` 的 `ACCENT_ENABLE_ACRYLICBLURBEHIND` 而不是系统 backdrop**：`SetWindowCompositionAttribute` 的亚克力直接模糊窗口下方的实时画面；使用前把 `DWMWA_SYSTEMBACKDROP_TYPE` 设为 `DWMSBT_NONE`（避免系统 backdrop 覆盖 accent 或退成固定灰色底），`gradientColor` 带实际不透明度（亮色半透明白、暗色半透明深色）且 `accentFlags = 2`（把 `gradientColor` 作为直接 alpha 叠加到模糊层上；`accentFlags = 0` 会走亮度混合材质层，白背景也会被压成灰底）。同时从 `GWL_STYLE` 去掉 `WS_SYSMENU`/最小化/最大化框并在子类化中拦截 `WM_NCPAINT`，防止 DWM/UxTheme 在右上角画出原生关闭按钮残影。原生亚克力不可用时按返回值回退到纯模糊或提高卡片不透明度保证文字可读。
+- **为什么缩放走平台线程**：Windows 拖拽角标连续移动时，若每次指针事件都在 Dart UI 线程同步调 `window.setSize`（同步 `SetWindowPos` + 表面重建），窗口会抖动卡顿。现在 `focus_floating_window_app.dart` 先把请求按约 60Hz 节流合并去重，再通过 `todotimesquare/floating_window` 通道交给 runner 平台线程执行 `SetWindowPos`；非 Windows 平台仍走 `window.setSize`。
 - **为什么需要 Dart 侧 Win32 消息泵**：`tray_manager` / `nativeapi` 在调用它的 Dart UI 线程上创建托盘消息宿主窗口，而这条线程平时不跑 Win32 消息循环。`windows_message_pump_io.dart` 的 `startWindowsUiThreadMessagePump()` 用轻量定时器做 `PeekMessageW` / `DispatchMessageW`，托盘点击消息才能送达。
 
 ### 托盘菜单的平台选择
