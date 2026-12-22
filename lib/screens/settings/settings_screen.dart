@@ -428,13 +428,12 @@ class SettingsScreen extends StatelessWidget {
                           child: DurationSetting(
                             title: i18n.focusTime,
                             value: pomodoroProvider.focusDuration ~/ 60,
-                            onChanged: (newValue) {
-                              pomodoroProvider.updateSettings(
-                                focus: newValue * 60,
-                              );
-                            },
-                            isDark: isDark,
-                            sliderSize: 145,
+                          onChanged: (newValue) {
+                            pomodoroProvider.updateSettings(
+                              focus: newValue * 60,
+                            );
+                          },
+                          isDark: isDark,
                           ),
                         ),
                         Divider(
@@ -451,13 +450,12 @@ class SettingsScreen extends StatelessWidget {
                           child: DurationSetting(
                             title: i18n.shortBreak,
                             value: pomodoroProvider.shortBreakDuration ~/ 60,
-                            onChanged: (newValue) {
-                              pomodoroProvider.updateSettings(
-                                shortBreak: newValue * 60,
-                              );
-                            },
-                            isDark: isDark,
-                            sliderSize: 145,
+                          onChanged: (newValue) {
+                            pomodoroProvider.updateSettings(
+                              shortBreak: newValue * 60,
+                            );
+                          },
+                          isDark: isDark,
                           ),
                         ),
                         Divider(

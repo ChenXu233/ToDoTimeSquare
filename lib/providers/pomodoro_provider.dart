@@ -192,32 +192,72 @@ class PomodoroProvider extends ChangeNotifier {
     PomodoroReminderMode? reminderMode,
     PomodoroPromptMode? promptMode,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
+    final previousReminderMode = _reminderMode;
+    final previousPromptMode = _promptMode;
+    var timerValueChanged = false;
+    var changed = false;
+
+    // 先同步更新内存字段，避免连续拖动滑块时异步读取 prefs 导致旧值回写覆盖。
     if (focus != null) {
       _focusDuration = focus;
-      await prefs.setInt('focusDuration', focus);
+      if (!_isRunning && _status == PomodoroStatus.focus) {
+        _remainingSeconds = focus;
+        timerValueChanged = true;
+      }
+      changed = true;
     }
     if (shortBreak != null) {
       _shortBreakDuration = shortBreak;
-      await prefs.setInt('shortBreakDuration', shortBreak);
+      if (!_isRunning && _status == PomodoroStatus.shortBreak) {
+        _remainingSeconds = shortBreak;
+        timerValueChanged = true;
+      }
+      changed = true;
     }
     if (reminderMode != null) {
       _reminderMode = reminderMode;
-      await prefs.setInt('reminderMode', reminderMode.index);
-      if (reminderMode != PomodoroReminderMode.none) {
-        await NotificationService().requestPermissions();
-      }
+      changed = true;
     }
     if (promptMode != null) {
       _promptMode = promptMode;
-      await prefs.setInt('pomodoro_prompt_mode', promptMode.index);
-      if (promptMode == PomodoroPromptMode.systemNotification &&
-          _enablePlatformEffects) {
-        await NotificationService().requestPermissions();
-      }
-      notifyListeners();
+      changed = true;
     }
-    // Note: resetTimer requires context, should be called explicitly from UI
+    if (!changed) return;
+
+    if (timerValueChanged) {
+      _targetTime = null;
+    }
+    // 立即通知监听方，让滑块、倒计时与悬浮窗同帧拿到新值。
+    notifyListeners();
+    if (timerValueChanged) {
+      unawaited(_saveState());
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    if (focus != null) {
+      await prefs.setInt('focusDuration', focus);
+    }
+    if (shortBreak != null) {
+      await prefs.setInt('shortBreakDuration', shortBreak);
+    }
+    if (reminderMode != null) {
+      await prefs.setInt('reminderMode', reminderMode.index);
+    }
+    if (promptMode != null) {
+      await prefs.setInt('pomodoro_prompt_mode', promptMode.index);
+    }
+
+    // 仅在提醒模式真正变化时申请通知权限，拖动时长滑块不触发系统权限弹窗。
+    final shouldRequestNotifications =
+        _enablePlatformEffects &&
+        ((reminderMode != null &&
+                reminderMode != PomodoroReminderMode.none &&
+                reminderMode != previousReminderMode) ||
+            (promptMode == PomodoroPromptMode.systemNotification &&
+                promptMode != previousPromptMode));
+    if (shouldRequestNotifications) {
+      await NotificationService().requestPermissions();
+    }
   }
 
   double get progress {
@@ -536,7 +576,12 @@ class PomodoroProvider extends ChangeNotifier {
         : (focusEnded ? 'Time to take a break!' : 'Time to focus!');
     unawaited(
       NotificationService()
-          .showHeadsUpNotification(id: 1, title: title, body: body, ongoing: true)
+          .showHeadsUpNotification(
+            id: 1,
+            title: title,
+            body: body,
+            ongoing: true,
+          )
           .catchError((Object e) {
             debugPrint('Completion notification failed: $e');
           }),
