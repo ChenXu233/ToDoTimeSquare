@@ -138,6 +138,7 @@ class TrayMenuPopup extends StatefulWidget {
   final VoidCallback onDismiss;
   final double? width;
   final double? height;
+  final double cornerRadius;
 
   const TrayMenuPopup({
     super.key,
@@ -148,6 +149,7 @@ class TrayMenuPopup extends StatefulWidget {
     required this.onDismiss,
     this.width,
     this.height,
+    this.cornerRadius = 14,
   });
 
   @override
@@ -326,14 +328,14 @@ class _TrayMenuPopupState extends State<TrayMenuPopup> {
     final width = widget.width ?? measuredSize.width;
     final height = widget.height ?? measuredSize.height;
     final panelColor = widget.isDark
-        ? const Color(0xFF171B22)
-        : const Color(0xFFF7F9FC);
+        ? const Color(0xFF151A22)
+        : const Color(0xFFFAFCFF);
     final panelOpacity = widget.useSystemBackdrop
-        ? (widget.isDark ? 0.68 : 0.76)
-        : (widget.isDark ? 0.94 : 0.97);
+        ? (widget.isDark ? 0.22 : 0.28)
+        : (widget.isDark ? 0.94 : 0.96);
     final borderColor = widget.isDark
-        ? Colors.white.withAlpha(40)
-        : Colors.white.withAlpha(190);
+        ? Colors.white.withAlpha(36)
+        : Colors.white.withAlpha(170);
 
     return Material(
       color: Colors.transparent,
@@ -347,7 +349,7 @@ class _TrayMenuPopupState extends State<TrayMenuPopup> {
             blur: 0,
             color: panelColor,
             opacity: panelOpacity,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(widget.cornerRadius),
             border: Border.all(color: borderColor, width: 1),
             padding: const EdgeInsets.symmetric(
               horizontal: kTrayMenuContainerPadding,

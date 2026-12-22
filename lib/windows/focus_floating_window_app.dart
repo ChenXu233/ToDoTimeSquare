@@ -8,9 +8,8 @@ import 'package:window_manager/window_manager.dart';
 import '../i18n/i18n.dart';
 import '../services/focus_floating_protocol.dart';
 import '../widgets/focus_floating_card.dart';
+import 'child_window_native.dart';
 import 'child_window_resolver.dart';
-import 'focus_floating_acrylic_stub.dart'
-    if (dart.library.io) 'focus_floating_acrylic_io.dart';
 
 const WindowMethodChannel _controlChannel = WindowMethodChannel(
   focusFloatingControlChannel,
@@ -25,11 +24,45 @@ const MethodChannel _floatingWindowChannel = MethodChannel(
   'todotimesquare/floating_window',
 );
 
-void _applyWindowsBackdrop(Window window, {required bool isDark}) {
-  if (!applyWindowsAcrylic(window, isDark: isDark)) {
-    window.setVisualEffect(VisualEffect.blur);
+/// 配置子窗口原生外观。Windows 全部交给 runner 平台线程的
+/// `ChildWindowNative` 处理，不再混用 nativeapi 的 setFrameless / setVisualEffect
+/// 与自写 Win32 样式，避免非客户区状态冲突和初始深色亚克力残留。
+Future<ChildWindowBackdropInfo?> _configureNativeWindow(Window window) async {
+  try {
+    if (Platform.isWindows) {
+      return await ChildWindowNative.configureChildWindow(
+        isDark: false,
+        width: kFocusFloatingCompactSize,
+        height: kFocusFloatingCompactSize,
+        topmost: true,
+        center: true,
+      );
+    }
+    window.isAlwaysOnTop = true;
+    // 缩放由卡片右下角的拖拽角标驱动（window.setSize），不启用系统边框。
+    window.isResizable = false;
+    window.isMaximizable = false;
+    window.isMinimizable = false;
+    window.isVisibleInTaskbar = false;
+    window.setFrameless(true);
+    window.hasShadow = true;
+    window.setCornerPreference(WindowCornerPreference.round);
+    window.backgroundColor = Colors.transparent.toNative();
+    if (Platform.isMacOS) {
+      if (!window.setVisualEffect(VisualEffect.hud)) {
+        window.setVisualEffect(VisualEffect.blur);
+      }
+    }
+    window.setSize(
+      const Size(kFocusFloatingCompactSize, kFocusFloatingCompactSize)
+          .toNative(),
+      false,
+    );
+    window.center();
+  } catch (e) {
+    debugPrint('Focus floating window configuration failed: $e');
   }
-  applyWindowsRoundedCorners(window);
+  return null;
 }
 
 /// 在独立的桌面子引擎中运行专注悬浮窗。
@@ -40,10 +73,13 @@ Future<void> runFocusFloatingWindow(String arguments) async {
     // 保持隐藏且不向主窗口报到，由主窗口的健康检查回退到应用内悬浮卡片。
     return;
   }
-  // 先隐藏默认窗口，待 Flutter 首帧、圆角裁剪与透明效果就绪后再显示。
+  // 先保持隐藏，待 Flutter 首帧、亚克力与圆角参数就绪后再显示。
   window.hide();
-  _configureNativeWindow(window);
-  runApp(FocusFloatingWindowApp(window: window));
+  final initialBackdrop = await _configureNativeWindow(window);
+  runApp(FocusFloatingWindowApp(
+    window: window,
+    initialBackdrop: initialBackdrop,
+  ));
 }
 
 /// 当前引擎是否由主窗口作为专注悬浮窗创建；若是则运行迷你窗并返回 true。
@@ -63,37 +99,6 @@ Future<bool> maybeRunFocusFloatingWindow() async {
   }
 }
 
-void _configureNativeWindow(Window window) {
-  try {
-    window.isAlwaysOnTop = true;
-    // 缩放由卡片右下角的拖拽角标驱动（window.setSize），不启用系统边框。
-    window.isResizable = false;
-    window.isMaximizable = false;
-    window.isMinimizable = false;
-    window.isVisibleInTaskbar = false;
-    window.setFrameless(true);
-    window.hasShadow = true;
-    window.setCornerPreference(WindowCornerPreference.round);
-    // 透明窗口底色：让 DWM / 合成器把窗口下方内容透出来，再由 Flutter 绘制玻璃卡片。
-    window.backgroundColor = Colors.transparent.toNative();
-    if (Platform.isWindows) {
-      _applyWindowsBackdrop(window, isDark: true);
-    } else if (Platform.isMacOS) {
-      if (!window.setVisualEffect(VisualEffect.hud)) {
-        window.setVisualEffect(VisualEffect.blur);
-      }
-    }
-    window.setSize(
-      const Size(kFocusFloatingCompactSize, kFocusFloatingCompactSize)
-          .toNative(),
-      false,
-    );
-    window.center();
-  } catch (e) {
-    debugPrint('Focus floating window configuration failed: $e');
-  }
-}
-
 /// 原生置顶悬浮窗应用：通过跨窗口通道读取主窗口的专注状态。
 ///
 /// 关闭悬浮窗时由主窗口通过 host 通道发送 `closeSelf`，子窗口随后真正销毁，
@@ -101,8 +106,13 @@ void _configureNativeWindow(Window window) {
 /// 系统移回屏幕的“幽灵”悬浮窗。
 class FocusFloatingWindowApp extends StatefulWidget {
   final Window? window;
+  final ChildWindowBackdropInfo? initialBackdrop;
 
-  const FocusFloatingWindowApp({super.key, this.window});
+  const FocusFloatingWindowApp({
+    super.key,
+    this.window,
+    this.initialBackdrop,
+  });
 
   @override
   State<FocusFloatingWindowApp> createState() => _FocusFloatingWindowAppState();
@@ -123,15 +133,21 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   FocusFloatingData get _data => _dataNotifier.value;
 
   Timer? _pollTimer;
+  Timer? _initialShowTimer;
   bool _fetching = false;
   ListenerId? _windowListenerId;
   bool _windowShown = false;
+  bool _showingWindow = false;
   bool _closing = false;
+  bool _initialStateLoaded = false;
+  bool? _appliedBackdropDark;
+  String _backdropMode = 'acrylic';
+  double _cornerRadius = 8.0;
   Offset? _resizeStartGlobal;
   Size? _resizeStartSize;
 
   // 拖拽缩放时把高频指针事件合并到约 60Hz 的窗口尺寸更新，避免一次手势内
-  // 多次同步 SetWindowPos 引起布局/表面重建抖动。
+  // 多次 SetWindowPos 引起布局/表面重建抖动。
   static const Duration _resizeInterval = Duration(milliseconds: 16);
   Timer? _resizeFlushTimer;
   Size? _pendingResizeSize;
@@ -154,8 +170,8 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     _lastResizeAppliedAt = DateTime.now();
     _lastRequestedResizeSize = pending;
     if (Platform.isWindows) {
-      // 通过 runner 的平台线程异步调整尺寸：SetWindowPos 与引擎表面重建
-      // 都不再占用悬浮窗的 Dart UI 线程，拖动缩放角时保持流畅。
+      // 走 AGENTS.md 约定的 `todotimesquare/floating_window` 平台线程通道，
+      // 不占用悬浮窗 Dart UI 线程。
       unawaited(_resizeWindowsWindow(pending));
     } else {
       window.setSize(pending.toNative(), false);
@@ -196,14 +212,27 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialBackdrop;
+    if (initial != null) {
+      _backdropMode = initial.backdrop;
+      _cornerRadius = initial.cornerRadius;
+    }
     _windowListenerId = widget.window?.addListener(_onWindowEvent);
     unawaited(_registerHostChannel());
     unawaited(_refresh());
+    // 超时兜底：即使控制通道迟迟无响应也不能让悬浮窗永远不显示。
+    _initialShowTimer = Timer(const Duration(milliseconds: 900), () {
+      if (!mounted) return;
+      _initialStateLoaded = true;
+      unawaited(_showWindowIfNeeded());
+    });
     _pollTimer = Timer.periodic(
       const Duration(milliseconds: 350),
       (_) => unawaited(_refresh()),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showWindowIfNeeded());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_showWindowIfNeeded());
+    });
   }
 
   /// 订阅主窗口的 host 通道。刚销毁旧窗口又重新创建时，上一引擎的通道注销
@@ -249,6 +278,20 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     }
   }
 
+  Future<void> _applyWindowsBackdrop(bool isDark) async {
+    if (!Platform.isWindows) return;
+    final info = await ChildWindowNative.applyBackdrop(isDark: isDark);
+    if (!mounted || info == null) return;
+    final changed = _backdropMode != info.backdrop ||
+        _cornerRadius != info.cornerRadius;
+    _backdropMode = info.backdrop;
+    _cornerRadius = info.cornerRadius;
+    _appliedBackdropDark = isDark;
+    if (changed && mounted) {
+      setState(() {});
+    }
+  }
+
   Future<void> _refresh() async {
     if (_closing || _fetching) return;
     _fetching = true;
@@ -257,22 +300,30 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
       if (!mounted || result is! Map) return;
       final next = FocusFloatingData.fromMap(result);
       final previous = _data;
-      if (next == previous) return;
-      final darkChanged = next.isDark != previous.isDark;
-      final chromeChanged =
-          darkChanged || next.languageCode != previous.languageCode;
-      // 每秒倒计时只通知卡片本身重建，不再重建整个 MaterialApp。
-      _dataNotifier.value = next;
-      if (chromeChanged && mounted) {
-        setState(() {});
+      // 首帧显示前与每次主题变化时，先同步原生亚克力色调再刷新卡片颜色，
+      // 保证亮色模式从一开始就是亮色亚克力，不残留深色或灰色底。
+      if (Platform.isWindows && _appliedBackdropDark != next.isDark) {
+        await _applyWindowsBackdrop(next.isDark);
+        if (!mounted) return;
       }
-      if (Platform.isWindows && darkChanged) {
-        _applyWindowsBackdrop(widget.window!, isDark: next.isDark);
+      if (next != previous) {
+        final chromeChanged =
+            next.isDark != previous.isDark ||
+                next.languageCode != previous.languageCode;
+        // 每秒倒计时只通知卡片本身重建，不再重建整个 MaterialApp。
+        _dataNotifier.value = next;
+        if (chromeChanged && mounted) {
+          setState(() {});
+        }
       }
     } catch (e) {
       debugPrint('Focus floating window state fetch failed: $e');
     } finally {
       _fetching = false;
+      if (mounted && !_initialStateLoaded) {
+        _initialStateLoaded = true;
+        unawaited(_showWindowIfNeeded());
+      }
     }
   }
 
@@ -304,14 +355,31 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
   Future<void> _toggleTimer() => _send('toggleTimer');
   Future<void> _openPomodoro() => _send('openFocus');
 
-  void _showWindowIfNeeded() {
-    if (!mounted || _windowShown || _closing) return;
+  Future<void> _showWindowIfNeeded() async {
+    if (!mounted ||
+        _windowShown ||
+        _showingWindow ||
+        _closing ||
+        !_initialStateLoaded) {
+      return;
+    }
     final window = widget.window;
     if (window == null) return;
-    _windowShown = true;
-    window.show();
-    if (Platform.isWindows) {
-      _applyWindowsBackdrop(window, isDark: _data.isDark);
+    _showingWindow = true;
+    try {
+      if (Platform.isWindows) {
+        if (_appliedBackdropDark != _data.isDark) {
+          await _applyWindowsBackdrop(_data.isDark);
+        }
+        if (!mounted || _closing) return;
+        final shown = await ChildWindowNative.show(activate: false);
+        if (!shown && mounted) window.show();
+      } else {
+        window.show();
+      }
+      _windowShown = true;
+    } finally {
+      _showingWindow = false;
     }
   }
 
@@ -344,9 +412,34 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
     _resizeStartSize = null;
   }
 
+  double? get _surfaceOpacity {
+    if (_backdropMode == 'none') {
+      return _data.isDark ? 0.86 : 0.84;
+    }
+    if (_backdropMode == 'blur') {
+      return _data.isDark ? 0.45 : 0.42;
+    }
+    return null;
+  }
+
+  void _startWindowDrag() {
+    if (kIsWeb ||
+        !(Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
+      return;
+    }
+    if (Platform.isWindows) {
+      unawaited(ChildWindowNative.startDrag().then((handled) {
+        if (!handled) widget.window?.startDragging();
+      }));
+    } else {
+      widget.window?.startDragging();
+    }
+  }
+
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _initialShowTimer?.cancel();
     _cancelPendingResize();
     _dataNotifier.dispose();
     final listenerId = _windowListenerId;
@@ -394,17 +487,12 @@ class _FocusFloatingWindowAppState extends State<FocusFloatingWindowApp> {
             // 原生窗口背景由系统亚克力模糊；省去多层 Flutter BackdropFilter，
             // 大幅降低缩放窗口时每帧的离屏模糊开销。
             backdropBlur: 0,
+            cornerRadius: _cornerRadius,
+            surfaceOpacity: _surfaceOpacity,
             onClose: () => unawaited(_close()),
             onToggleTimer: () => unawaited(_toggleTimer()),
             onOpenPomodoro: () => unawaited(_openPomodoro()),
-            onPanStart: (_) {
-              if (!kIsWeb &&
-                  (Platform.isWindows ||
-                      Platform.isMacOS ||
-                      Platform.isLinux)) {
-                widget.window?.startDragging();
-              }
-            },
+            onPanStart: (_) => _startWindowDrag(),
             onResizeStart: _handleResizeStart,
             onResizeUpdate: _handleResizeUpdate,
             onResizeEnd: _handleResizeEnd,

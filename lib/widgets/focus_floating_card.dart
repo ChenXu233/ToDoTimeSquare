@@ -197,6 +197,12 @@ class FocusFloatingCard extends StatelessWidget {
   /// 跳过多层 BackdropFilter，缩放时更顺滑。
   final double backdropBlur;
 
+  /// 卡片外层圆角；原生窗口下由宿主传入 DWM 实际生效的圆角半径，避免露底。
+  final double cornerRadius;
+
+  /// 可选的外层玻璃不透明度覆盖（例如原生亚克力不可用时提高不透明度保证可读）。
+  final double? surfaceOpacity;
+
   const FocusFloatingCard({
     super.key,
     required this.data,
@@ -210,6 +216,8 @@ class FocusFloatingCard extends StatelessWidget {
     this.onResizeUpdate,
     this.onResizeEnd,
     this.backdropBlur = 20,
+    this.cornerRadius = DesignTokens.radiusSmall,
+    this.surfaceOpacity,
   });
 
   bool get _draggable =>
@@ -314,11 +322,11 @@ class FocusFloatingCard extends StatelessWidget {
           ),
         if (_resizable)
           Positioned(
-            right: 0,
-            bottom: 0,
+            right: 4,
+            bottom: 4,
             child: _ResizeGrip(
               label: i18n.focusFloatingResize,
-              color: secondaryText.withAlpha(isDark ? 130 : 120),
+              color: secondaryText.withAlpha(isDark ? 140 : 110),
               onStart: onResizeStart,
               onUpdate: onResizeUpdate,
               onEnd: onResizeEnd,
@@ -332,10 +340,14 @@ class FocusFloatingCard extends StatelessWidget {
       child: GlassContainer(
         key: const ValueKey('focus-floating-card'),
         color: isDark ? Colors.black : Colors.white,
-        opacity: 0.1,
+        opacity: surfaceOpacity ?? (isDark ? 0.20 : 0.28),
         blur: backdropBlur,
-        // 与 Windows 11 DWM 原生圆角一致，避免 DWM 裁剪与卡片圆角错位露底。
-        borderRadius: DesignTokens.borderRadiusSmall(),
+        // 与原生窗口外轮廓圆角一致，避免裁剪与卡片圆角错位露出外圈底色。
+        borderRadius: BorderRadius.circular(cornerRadius),
+        border: Border.all(
+          color: isDark ? Colors.white.withAlpha(44) : Colors.white.withAlpha(165),
+          width: 1,
+        ),
         padding: EdgeInsets.zero,
         child: body,
       ),

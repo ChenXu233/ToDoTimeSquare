@@ -12,9 +12,8 @@ import 'package:window_manager/window_manager.dart';
 import '../i18n/i18n.dart';
 import '../services/tray_menu_protocol.dart';
 import '../widgets/tray_menu_popup.dart';
+import 'child_window_native.dart';
 import 'child_window_resolver.dart';
-import 'focus_floating_acrylic_stub.dart'
-    if (dart.library.io) 'focus_floating_acrylic_io.dart';
 
 const WindowMethodChannel _controlChannel = WindowMethodChannel(
   trayMenuControlChannel,
@@ -28,15 +27,17 @@ const MethodChannel _windowNativeChannel = MethodChannel(
   'todotimesquare/window_native',
 );
 
-void _applyWindowsBackdrop(Window window, {required bool isDark}) {
-  if (!applyWindowsAcrylic(window, isDark: isDark)) {
-    window.setVisualEffect(VisualEffect.blur);
-  }
-  applyWindowsRoundedCorners(window);
-}
-
-void _configureTrayMenuWindow(Window window) {
+Future<void> _configureTrayMenuWindow(Window window) async {
   try {
+    if (Platform.isWindows) {
+      await ChildWindowNative.configureChildWindow(
+        isDark: false,
+        width: kTrayMenuMinWidth,
+        height: 180,
+        topmost: true,
+      );
+      return;
+    }
     window.isAlwaysOnTop = true;
     window.isResizable = false;
     window.isMovable = false;
@@ -48,9 +49,7 @@ void _configureTrayMenuWindow(Window window) {
     window.hasShadow = true;
     window.setCornerPreference(WindowCornerPreference.round);
     window.backgroundColor = Colors.transparent.toNative();
-    if (Platform.isWindows) {
-      _applyWindowsBackdrop(window, isDark: true);
-    } else if (Platform.isMacOS) {
+    if (Platform.isMacOS) {
       if (!window.setVisualEffect(VisualEffect.popover)) {
         window.setVisualEffect(VisualEffect.blur);
       }
@@ -70,7 +69,7 @@ Future<void> runTrayMenuWindow(String arguments) async {
     debugPrint('Tray menu child window handle unavailable.');
     return;
   }
-  _configureTrayMenuWindow(window);
+  await _configureTrayMenuWindow(window);
   runApp(TrayMenuWindowApp(window: window));
 }
 
@@ -110,6 +109,9 @@ class _TrayMenuWindowAppState extends State<TrayMenuWindowApp> {
   bool _hasFocus = false;
   bool _disposed = false;
   bool _closing = false;
+  bool? _appliedBackdropDark;
+  bool _nativeBackdropActive = true;
+  double _cornerRadius = 14;
   Completer<int>? _activeShow;
   ListenerId? _windowListenerId;
   Timer? _focusWatchdog;
@@ -267,6 +269,108 @@ class _TrayMenuWindowAppState extends State<TrayMenuWindowApp> {
     );
   }
 
+  /// 等 Flutter 的 MediaQuery 尺寸与原生窗口尺寸一致后再把窗口亮出来，
+  /// 避免先显示旧尺寸/旧内容的拉伸帧。
+  Future<void> _waitForMenuSize(Size expected) async {
+    for (var i = 0; i < 4; i++) {
+      if (!context.mounted || !mounted || !_visible) return;
+      final current = MediaQuery.sizeOf(context);
+      if ((current.width - expected.width).abs() < 0.5 &&
+          (current.height - expected.height).abs() < 0.5) {
+        return;
+      }
+      await _waitForFrame();
+    }
+  }
+
+  Future<void> _applyWindowsBackdrop(bool isDark) async {
+    if (!Platform.isWindows) return;
+    final info = await ChildWindowNative.applyBackdrop(isDark: isDark);
+    if (!mounted) return;
+    _nativeBackdropActive = info?.hasNativeBackdrop ?? false;
+    _cornerRadius = info?.cornerRadius ?? 8;
+    _appliedBackdropDark = isDark;
+    if (mounted) setState(() {});
+  }
+
+  Future<bool> _presentMenuWindow(
+    TrayMenuShowRequest request,
+    Size menuSize,
+    Window window,
+    Completer<int> active,
+  ) async {
+    if (Platform.isWindows) {
+      // 窗口保持隐藏：先更新内容与亚克力色调，再定位/缩放，等首帧就绪后显示。
+      if (_appliedBackdropDark != request.isDark) {
+        await _applyWindowsBackdrop(request.isDark);
+      }
+      if (!mounted || _disposed) {
+        if (!active.isCompleted) active.complete(-1);
+        return false;
+      }
+      setState(() {
+        _items = request.items;
+        _menuSize = menuSize;
+        _isDark = request.isDark;
+        _languageCode = request.languageCode;
+        _visible = true;
+        _showSerial++;
+      });
+      final positioned = await ChildWindowNative.positionAtCursor(
+        width: menuSize.width,
+        height: menuSize.height,
+      );
+      if (!mounted || _disposed || !_visible || !identical(_activeShow, active)) {
+        if (!active.isCompleted) active.complete(-1);
+        return false;
+      }
+      if (!positioned) {
+        final topLeft = _resolveMenuPosition(menuSize);
+        window.bounds = na.Rectangle(
+          x: topLeft.dx,
+          y: topLeft.dy,
+          width: menuSize.width,
+          height: menuSize.height,
+        );
+      }
+      await _waitForMenuSize(menuSize);
+      if (!mounted || _disposed || !_visible || !identical(_activeShow, active)) {
+        return false;
+      }
+      final shown = await ChildWindowNative.show(activate: true);
+      if (!shown) window.show();
+      await _focusMenuWindow(window);
+      return true;
+    }
+
+    final topLeft = _resolveMenuPosition(menuSize);
+    try {
+      window.bounds = na.Rectangle(
+        x: topLeft.dx,
+        y: topLeft.dy,
+        width: menuSize.width,
+        height: menuSize.height,
+      );
+    } catch (e) {
+      debugPrint('Tray menu positioning failed: $e');
+    }
+    setState(() {
+      _items = request.items;
+      _menuSize = menuSize;
+      _isDark = request.isDark;
+      _languageCode = request.languageCode;
+      _visible = true;
+      _showSerial++;
+    });
+    await _waitForFrame();
+    if (!mounted || _disposed || !_visible || !identical(_activeShow, active)) {
+      return false;
+    }
+    window.show();
+    await _focusMenuWindow(window);
+    return true;
+  }
+
   Future<int> _showMenu(TrayMenuShowRequest request) async {
     if (!mounted || _disposed) return -1;
     if (request.items.isEmpty) return -1;
@@ -286,51 +390,25 @@ class _TrayMenuWindowAppState extends State<TrayMenuWindowApp> {
         return measureTrayMenuLabel(label, style, locale: locale).width;
       },
     );
-    final topLeft = _resolveMenuPosition(menuSize);
     final active = Completer<int>();
     _activeShow = active;
     _hasFocus = false;
     _refocused = false;
     _focusWatchdog?.cancel();
     _focusWatchdog = null;
-    if (Platform.isWindows) {
-      _applyWindowsBackdrop(window, isDark: request.isDark);
-    }
+
+    var shown = false;
     try {
-      window.bounds = na.Rectangle(
-        x: topLeft.dx,
-        y: topLeft.dy,
-        width: menuSize.width,
-        height: menuSize.height,
-      );
-    } catch (e) {
-      debugPrint('Tray menu positioning failed: $e');
-    }
-    if (!mounted || _disposed) {
-      if (!active.isCompleted) active.complete(-1);
-      return active.future;
-    }
-    setState(() {
-      _items = request.items;
-      _menuSize = menuSize;
-      _isDark = request.isDark;
-      _languageCode = request.languageCode;
-      _visible = true;
-      _showSerial++;
-    });
-    // 隐藏状态下先渲染好新菜单内容，再显示并聚焦窗口，避免闪现上一帧或空白。
-    await _waitForFrame();
-    if (!mounted || _disposed || !_visible || !identical(_activeShow, active)) {
-      return active.future;
-    }
-    try {
-      window.show();
-      await _focusMenuWindow(window);
+      shown = await _presentMenuWindow(request, menuSize, window, active);
     } catch (e) {
       debugPrint('Tray menu show failed: $e');
+      shown = false;
+    }
+    if (!shown) {
       await _dismissMenu(-1);
       return active.future;
     }
+
     final shownAt = DateTime.now();
     _focusWatchdog = Timer.periodic(const Duration(milliseconds: 150), (
       timer,
@@ -395,7 +473,12 @@ class _TrayMenuWindowAppState extends State<TrayMenuWindowApp> {
     _hasFocus = false;
     if (wasVisible) {
       try {
-        widget.window.hide();
+        if (Platform.isWindows) {
+          final hidden = await ChildWindowNative.hide();
+          if (!hidden) widget.window.hide();
+        } else {
+          widget.window.hide();
+        }
       } catch (e) {
         debugPrint('Tray menu hide failed: $e');
       }
@@ -447,7 +530,10 @@ class _TrayMenuWindowAppState extends State<TrayMenuWindowApp> {
               key: ValueKey<int>(_showSerial),
               items: _items,
               isDark: _isDark,
-              useSystemBackdrop: !Platform.isLinux,
+              useSystemBackdrop: Platform.isWindows
+                  ? _nativeBackdropActive
+                  : !Platform.isLinux,
+              cornerRadius: _cornerRadius,
               width: _menuSize.width,
               height: _menuSize.height,
               onSelect: _selectIndex,

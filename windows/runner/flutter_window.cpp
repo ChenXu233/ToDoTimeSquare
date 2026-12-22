@@ -11,6 +11,7 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "desktop_multi_window/desktop_multi_window_plugin.h"
+#include "child_window_chrome.h"
 
 namespace {
 
@@ -113,30 +114,8 @@ bool FlutterWindow::OnCreate() {
       // of guessing by class name when floating and menu windows coexist.
       HWND root_hwnd = GetAncestor(view_hwnd, GA_ROOT);
       if (!root_hwnd) root_hwnd = view_hwnd;
-      flutter::MethodChannel<flutter::EncodableValue> native_channel(
-          registry->messenger(), "todotimesquare/window_native",
-          &flutter::StandardMethodCodec::GetInstance());
-      native_channel.SetMethodCallHandler(
-          [root_hwnd, view_hwnd](
-              const flutter::MethodCall<flutter::EncodableValue>& call,
-              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
-                  result) {
-            if (call.method_name() == "getWindowHandle") {
-              result->Success(flutter::EncodableValue(
-                  static_cast<int64_t>(reinterpret_cast<intptr_t>(root_hwnd))));
-              return;
-            }
-            if (call.method_name() == "focusView") {
-              // window.focus() activates the top-level window on the Dart
-              // thread; keyboard messages only reach Flutter when its child
-              // view owns Win32 focus on this window thread.
-              SetForegroundWindow(root_hwnd);
-              SetFocus(view_hwnd);
-              result->Success(flutter::EncodableValue(true));
-              return;
-            }
-            result->NotImplemented();
-          });
+      tts::RegisterChildWindowNativeChannel(
+          registry->messenger(), root_hwnd, view_hwnd);
     }
   });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
