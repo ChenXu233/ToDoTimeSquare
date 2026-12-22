@@ -54,6 +54,23 @@ jobs:
           path: coverage/lcov.info
           if-no-files-found: ignore
 
+  backend-rs:
+    name: Rust Backend Cargo Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend-rs
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Rust backend tests
+        run: cargo test --locked
+
   backend:
     name: Backend Pytest
     runs-on: ubuntu-latest
