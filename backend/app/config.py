@@ -66,6 +66,11 @@ class Settings(BaseSettings):
                     "JWT_SECRET_KEY must be a strong non-placeholder value "
                     "(at least 16 characters) in production"
                 )
+            if "*" in self.cors_origin_list:
+                raise ValueError(
+                    "CORS_ORIGINS must list explicit origins in production "
+                    "(wildcard '*' is not allowed)"
+                )
         elif not self.secret_key:
             # 仅用于本地开发/测试，生产环境会在上面直接拒绝启动
             self.secret_key = _DEV_SECRET

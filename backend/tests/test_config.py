@@ -43,6 +43,24 @@ def test_production_accepts_strong_secret_and_parses_cors(monkeypatch):
     ]
 
 
+@pytest.mark.parametrize("environment", ["production", "prod", " PROD "])
+@pytest.mark.parametrize("origins", ["*", "https://app.example.com, *"])
+def test_production_rejects_wildcard_cors_origin(monkeypatch, environment, origins):
+    with pytest.raises(ValidationError):
+        _settings(
+            monkeypatch,
+            environment=environment,
+            secret_key="x" * 32,
+            cors_origins=origins,
+        )
+
+
+@pytest.mark.parametrize("environment", ["development", "test"])
+def test_non_production_allows_wildcard_cors_origin(monkeypatch, environment):
+    s = _settings(monkeypatch, environment=environment, secret_key="", cors_origins="*")
+    assert s.cors_origin_list == ["*"]
+
+
 def test_secret_key_is_read_from_jwt_secret_key_env(monkeypatch):
     monkeypatch.setenv("JWT_SECRET_KEY", "env-provided-secret-0123456789abcdef")
     s = Settings(_env_file=None)
