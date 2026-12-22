@@ -54,7 +54,7 @@ UI 组件从 `package:material_ui/material_ui.dart` 与 `package:cupertino_ui/cu
 | 前置依赖（DAG 边） | `task_dependencies(todo_id, depends_on_todo_id)` | 「必须先完成谁」；`TodoProvider.addDependency` / `setDependenciesFor` 校验自依赖、目标存在与全局无环 |
 | 手动排序与排期 | `todos.sort_order`、`planned_start_time`、`estimated_duration` | 拖拽顺序与计划时间块；AI 排期把时间块写进 `planned_start_time` |
 
-DAG 的图视图与甘特图在 `lib/screens/planning/`（`dag_graph_view.dart`、`gantt_view.dart`、`task_planning_layout.dart`）。布局计算对脏数据有兜底（即使读到历史遗留环也不会把界面卡死），但**正常写入路径必须在 Provider 层拒绝成环**。
+DAG 的图视图与甘特图在 `lib/screens/planning/`（`dag_graph_view.dart`、`gantt_view.dart`、`task_planning_layout.dart`）。规划页顶部与画布、依赖编辑、AI 拆解弹窗统一使用 `lib/widgets/glass/` 下的玻璃组件；点击 DAG 节点或甘特任务打开任务详情弹窗（`task_detail_dialog.dart`），可直接开始专注、完成/恢复任务、编辑、进入玻璃依赖弹窗或跳转到前置/后续任务，右键（或长按）弹出与 Todo 列表共用的 `showTaskContextMenu`；Todo 列表项通过 `TodoProvider.isBlockedByDependencies` 展示前置阻塞徽标，并从右键菜单或 DAG 入口与规划页互相跳转（`go_router` 的 `/plan` 支持通过 `extra` 传任务 ID 定位）。布局计算对脏数据有兜底（即使读到历史遗留环也不会把界面卡死），但**正常写入路径必须在 Provider 层拒绝成环**。
 
 ### Drift 迁移为什么强调幂等
 

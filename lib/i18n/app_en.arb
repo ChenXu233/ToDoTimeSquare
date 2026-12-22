@@ -1139,7 +1139,7 @@
   "todayLabel": "Today",
   "previousDay": "Previous day",
   "nextDay": "Next day",
-  "taskPlanningHint": "Tap a DAG node to manage prerequisites; switch to Gantt to inspect scheduled time blocks.",
+  "taskPlanningHint": "Tap a node for details and focus/complete actions, or right-click for quick actions. Completing prerequisites unblocks dependents.",
   "aiAgent": "AI Task Agent",
   "aiBreakdown": "AI Breakdown & Schedule",
   "aiDialogTitle": "AI Breakdown & Time Blocks",
@@ -1191,5 +1191,21 @@
     "placeholders": {
       "error": { "type": "String" }
     }
-  }
+  },
+  "dagScopeAll": "All tasks",
+  "dagScopeMain": "Main tasks only",
+  "dagHideCompleted": "Hide completed",
+  "dagShowCompleted": "Show completed",
+  "dagFitView": "Fit view",
+  "dagFocusInGraph": "View in DAG",
+  "dependentTasks": "Dependents",
+  "remainingPrerequisites": "{count} prerequisites left",
+  "@remainingPrerequisites": {
+    "description": "Number of incomplete prerequisite tasks for a DAG node",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "dagSubtaskBadge": "Subtask",
+  "markIncomplete": "Mark incomplete"
 }

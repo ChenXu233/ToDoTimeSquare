@@ -2029,7 +2029,7 @@ abstract class APPi18n {
   /// No description provided for @taskPlanningHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap a DAG node to manage prerequisites; switch to Gantt to inspect scheduled time blocks.'**
+  /// **'Tap a node for details and focus/complete actions, or right-click for quick actions. Completing prerequisites unblocks dependents.'**
   String get taskPlanningHint;
 
   /// No description provided for @aiAgent.
@@ -2271,6 +2271,66 @@ abstract class APPi18n {
   /// In en, this message translates to:
   /// **'AI planning failed: {error}'**
   String aiError(String error);
+
+  /// No description provided for @dagScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All tasks'**
+  String get dagScopeAll;
+
+  /// No description provided for @dagScopeMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main tasks only'**
+  String get dagScopeMain;
+
+  /// No description provided for @dagHideCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide completed'**
+  String get dagHideCompleted;
+
+  /// No description provided for @dagShowCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Show completed'**
+  String get dagShowCompleted;
+
+  /// No description provided for @dagFitView.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit view'**
+  String get dagFitView;
+
+  /// No description provided for @dagFocusInGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'View in DAG'**
+  String get dagFocusInGraph;
+
+  /// No description provided for @dependentTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Dependents'**
+  String get dependentTasks;
+
+  /// Number of incomplete prerequisite tasks for a DAG node
+  ///
+  /// In en, this message translates to:
+  /// **'{count} prerequisites left'**
+  String remainingPrerequisites(int count);
+
+  /// No description provided for @dagSubtaskBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtask'**
+  String get dagSubtaskBadge;
+
+  /// No description provided for @markIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark incomplete'**
+  String get markIncomplete;
 }
 
 class _APPi18nDelegate extends LocalizationsDelegate<APPi18n> {

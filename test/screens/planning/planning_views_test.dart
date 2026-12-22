@@ -48,7 +48,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final tasks = [_task('a', 'Alpha'), _task('b', 'Beta'), _task('c', 'Gamma')];
+    final tasks = [
+      _task('a', 'Alpha'),
+      _task('b', 'Beta'),
+      _task('c', 'Gamma'),
+    ];
     TaskModel? tapped;
     await tester.pumpWidget(
       _wrap(
@@ -81,62 +85,66 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('GanttView shows blocks, day navigation, unscheduled chips and taps', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1100, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'GanttView shows blocks, day navigation, unscheduled chips and taps',
+    (tester) async {
+      tester.view.physicalSize = const Size(1100, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    final day = DateTime(2026, 1, 5);
-    final scheduled = _task(
-      'flow',
-      'Deep work',
-      plannedStartTime: DateTime(2026, 1, 5, 9),
-      estimatedDuration: 45,
-    );
-    final unscheduled = _task('later', 'Later task');
-    TaskModel? tapped;
-    await tester.pumpWidget(
-      _wrap(
-        SizedBox(
-          height: 650,
-          child: GanttView(
-            tasks: [scheduled, unscheduled],
-            dependencies: const {
-              'flow': {'later'},
-            },
-            initialDate: day,
-            onTaskTap: (task) => tapped = task,
+      final day = DateTime(2026, 1, 5);
+      final scheduled = _task(
+        'flow',
+        'Deep work',
+        plannedStartTime: DateTime(2026, 1, 5, 9),
+        estimatedDuration: 45,
+      );
+      final unscheduled = _task('later', 'Later task');
+      TaskModel? tapped;
+      await tester.pumpWidget(
+        _wrap(
+          SizedBox(
+            height: 650,
+            child: GanttView(
+              tasks: [scheduled, unscheduled],
+              dependencies: const {
+                'flow': {'later'},
+              },
+              initialDate: day,
+              onTaskTap: (task) => tapped = task,
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    expect(find.text('2026-01-05'), findsOneWidget);
-    expect(find.byKey(const ValueKey('gantt-block-flow')), findsOneWidget);
-    expect(find.byKey(const ValueKey('gantt-unscheduled-later')), findsOneWidget);
-    expect(find.textContaining('未排期任务'), findsOneWidget);
-    expect(find.text('Deep work'), findsWidgets);
+      expect(find.text('2026-01-05'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gantt-block-flow')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('gantt-unscheduled-later')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('未排期任务'), findsOneWidget);
+      expect(find.text('Deep work'), findsWidgets);
 
-    await tester.tap(find.byKey(const ValueKey('gantt-block-flow')));
-    expect(tapped?.id, 'flow');
-    await tester.tap(find.byKey(const ValueKey('gantt-unscheduled-later')));
-    expect(tapped?.id, 'later');
+      await tester.tap(find.byKey(const ValueKey('gantt-block-flow')));
+      expect(tapped?.id, 'flow');
+      await tester.tap(find.byKey(const ValueKey('gantt-unscheduled-later')));
+      expect(tapped?.id, 'later');
 
-    await tester.tap(find.byKey(const ValueKey('gantt-prev-day')));
-    await tester.pump();
-    expect(find.text('2026-01-04'), findsOneWidget);
-    expect(find.byKey(const ValueKey('gantt-block-flow')), findsNothing);
-    expect(find.text('这一天还没有排期任务'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('gantt-prev-day')));
+      await tester.pump();
+      expect(find.text('2026-01-04'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gantt-block-flow')), findsNothing);
+      expect(find.text('这一天还没有排期任务'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('gantt-next-day')));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('gantt-block-flow')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.tap(find.byKey(const ValueKey('gantt-next-day')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('gantt-block-flow')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('PlanScreen switches views and edits dependencies via dialog', (
     tester,
@@ -180,13 +188,23 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('dag-node-$b')));
     await tester.pumpAndSettle();
-    expect(find.text('管理依赖'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('task-detail-dependencies')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('task-detail-dependencies')));
+    await tester.pumpAndSettle();
+    expect(find.text('管理依赖'), findsWidgets);
     await tester.tap(find.byKey(ValueKey('dependency-option-$a')));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.tap(find.byKey(const ValueKey('dependency-save-button')));
     await tester.pumpAndSettle();
     expect(provider.dependenciesOf(b), {a});
     expect(find.text('依赖已保存'), findsOneWidget);
+
+    // 点击遮罩空白处关闭详情弹窗后切换甘特图。
+    await tester.tapAt(const Offset(6, 6));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('甘特图'));
     await tester.pumpAndSettle();
@@ -195,42 +213,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('PlanScreen header fits a narrow phone viewport without overflow', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'PlanScreen header fits a narrow phone viewport without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    final db = AppDatabase(NativeDatabase.memory());
-    final provider = TodoProvider(
-      repository: TodoRepository(db),
-      tagRepository: TaskTagRepository(db),
-    );
-    addTearDown(() async {
-      provider.dispose();
-      await db.close();
-    });
-    await provider.initialized;
+      final db = AppDatabase(NativeDatabase.memory());
+      final provider = TodoProvider(
+        repository: TodoRepository(db),
+        tagRepository: TaskTagRepository(db),
+      );
+      addTearDown(() async {
+        provider.dispose();
+        await db.close();
+      });
+      await provider.initialized;
 
-    await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: provider,
-        child: MaterialApp(
-          locale: const Locale('zh'),
-          supportedLocales: APPi18n.supportedLocales,
-          localizationsDelegates: APPi18n.localizationsDelegates,
-          theme: ThemeData(useMaterial3: true),
-          home: const PlanScreen(),
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: provider,
+          child: MaterialApp(
+            locale: const Locale('zh'),
+            supportedLocales: APPi18n.supportedLocales,
+            localizationsDelegates: APPi18n.localizationsDelegates,
+            theme: ThemeData(useMaterial3: true),
+            home: const PlanScreen(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('DAG 图'), findsOneWidget);
-    expect(find.text('甘特图'), findsOneWidget);
-    expect(find.byKey(const ValueKey('plan-agent-action')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('DAG 图'), findsOneWidget);
+      expect(find.text('甘特图'), findsOneWidget);
+      expect(find.byKey(const ValueKey('plan-agent-action')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

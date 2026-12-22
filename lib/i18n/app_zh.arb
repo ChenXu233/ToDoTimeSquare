@@ -925,7 +925,7 @@
   "todayLabel": "今天",
   "previousDay": "前一天",
   "nextDay": "后一天",
-  "taskPlanningHint": "点击 DAG 节点管理前置依赖；切换甘特图按时间块查看排期。",
+  "taskPlanningHint": "点击节点查看详情与专注/完成操作，右键快速管理；完成前置任务会自动解锁后续任务。",
   "aiAgent": "AI 任务 Agent",
   "aiBreakdown": "AI 拆解与排期",
   "aiDialogTitle": "AI 拆解与时间块排期",
@@ -977,5 +977,21 @@
     "placeholders": {
       "error": { "type": "String" }
     }
-  }
+  },
+  "dagScopeAll": "全部任务",
+  "dagScopeMain": "仅主任务",
+  "dagHideCompleted": "隐藏已完成",
+  "dagShowCompleted": "显示已完成",
+  "dagFitView": "适应视图",
+  "dagFocusInGraph": "在 DAG 中查看",
+  "dependentTasks": "后续任务",
+  "remainingPrerequisites": "剩余 {count} 项前置",
+  "@remainingPrerequisites": {
+    "description": "DAG 节点尚未完成的前置任务数量",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "dagSubtaskBadge": "子任务",
+  "markIncomplete": "恢复未完成"
 }

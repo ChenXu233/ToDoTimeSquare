@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../i18n/i18n.dart';
+import '../../../widgets/glass/glass_button.dart';
+import '../../../widgets/glass/glass_container.dart';
+import '../../../widgets/glass/glass_dropdown.dart';
 import '../../../models/repositories/todo_repository.dart';
 import '../../../providers/ai_settings_provider.dart';
 import '../../../providers/todo_provider.dart';
@@ -18,9 +21,9 @@ Future<void> showTaskAgentDialog(
   );
   if (!context.mounted || ids == null) return;
   final i18n = APPi18n.of(context)!;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(i18n.aiApplied(ids.length))),
-  );
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(i18n.aiApplied(ids.length))));
 }
 
 class TaskAgentDialog extends StatefulWidget {
@@ -28,12 +31,7 @@ class TaskAgentDialog extends StatefulWidget {
   final TaskPlanningAgent? agent;
   final DateTime? now;
 
-  const TaskAgentDialog({
-    super.key,
-    this.initialTask,
-    this.agent,
-    this.now,
-  });
+  const TaskAgentDialog({super.key, this.initialTask, this.agent, this.now});
 
   @override
   State<TaskAgentDialog> createState() => _TaskAgentDialogState();
@@ -69,10 +67,18 @@ class _TaskAgentDialogState extends State<TaskAgentDialog> {
   }
 
   static DateTime _roundUpToFive(DateTime value) {
-    final base = DateTime(value.year, value.month, value.day, value.hour, value.minute);
+    final base = DateTime(
+      value.year,
+      value.month,
+      value.day,
+      value.hour,
+      value.minute,
+    );
     final remainder = base.minute % 5;
     var rounded = base.subtract(Duration(minutes: remainder));
-    if (value.isAfter(rounded)) rounded = rounded.add(const Duration(minutes: 5));
+    if (value.isAfter(rounded)) {
+      rounded = rounded.add(const Duration(minutes: 5));
+    }
     return rounded;
   }
 
@@ -101,7 +107,13 @@ class _TaskAgentDialogState extends State<TaskAgentDialog> {
     );
     if (time == null || !mounted) return;
     setState(() {
-      _anchor = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      _anchor = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
       _schedule = null;
       _error = null;
     });
@@ -128,7 +140,8 @@ class _TaskAgentDialogState extends State<TaskAgentDialog> {
       _schedule = null;
     });
     try {
-      final agent = widget.agent ?? TaskPlanningAgent(AIConfig.createProvider());
+      final agent =
+          widget.agent ?? TaskPlanningAgent(AIConfig.createProvider());
       final schedule = await agent.planAndSchedule(
         title: task.title,
         description: task.description,
@@ -217,6 +230,31 @@ class _TaskAgentDialogState extends State<TaskAgentDialog> {
     return '${two(value.hour)}:${two(value.minute)}';
   }
 
+  InputDecoration _glassFieldDecoration(ColorScheme scheme) {
+    return InputDecoration(
+      border: InputBorder.none,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+    );
+  }
+
+  Widget _glassDropdownBox({
+    required Widget child,
+    bool isDark = false,
+    ColorScheme? scheme,
+  }) {
+    final s = scheme ?? Theme.of(context).colorScheme;
+    return GlassContainer(
+      blur: 0,
+      color: isDark ? Colors.black : Colors.white,
+      opacity: isDark ? 0.2 : 0.4,
+      borderRadius: BorderRadius.circular(12),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      border: Border.all(color: s.outlineVariant.withAlpha(110)),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final i18n = APPi18n.of(context)!;
@@ -227,284 +265,398 @@ class _TaskAgentDialogState extends State<TaskAgentDialog> {
     final selectedTask = _resolveTask(incomplete);
     final schedule = _schedule;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dropdownColor = isDark ? const Color(0xFF2C2C2C) : Colors.white;
 
     return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.all(20),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 700,
-          maxHeight: MediaQuery.of(context).size.height * 0.86,
+          maxHeight: MediaQuery.of(context).size.height * 0.88,
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 24, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        child: Material(
+          type: MaterialType.transparency,
+          child: GlassContainer(
+            padding: EdgeInsets.zero,
+            blur: 24,
+            color: isDark ? const Color(0xFF1B242E) : Colors.white,
+            opacity: isDark ? 0.74 : 0.86,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: isDark ? Colors.white.withAlpha(42) : Colors.white,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 18, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.auto_awesome, color: scheme.primary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      i18n.aiDialogTitle,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _loading || _applying
-                        ? null
-                        : () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
                     children: [
-                      if (incomplete.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            i18n.aiNoTasksToPlan,
-                            style: TextStyle(color: scheme.onSurfaceVariant),
-                          ),
-                        )
-                      else ...[
-                        Text(i18n.aiTaskLabel, style: const TextStyle(fontSize: 12)),
-                        const SizedBox(height: 6),
-                        DropdownButtonFormField<String>(
-                          key: const ValueKey('agent-task-dropdown'),
-                          initialValue: selectedTask?.id,
-                          isExpanded: true,
-                          items: incomplete
-                              .map(
-                                (task) => DropdownMenuItem(
-                                  value: task.id,
-                                  child: Text(
-                                    task.parentId == null
-                                        ? task.title
-                                        : '↳ ${task.title}',
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: _loading || _applying
-                              ? null
-                              : (value) => setState(() {
-                                  _selectedTaskId = value;
-                                  _schedule = null;
-                                  _error = null;
-                                }),
+                      Icon(Icons.auto_awesome_rounded, color: scheme.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          i18n.aiDialogTitle,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        if (selectedTask?.description != null &&
-                            selectedTask!.description!.trim().isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            selectedTask.description!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      GlassIconButton(
+                        icon: Icons.close_rounded,
+                        onPressed: _loading || _applying
+                            ? null
+                            : () => Navigator.pop(context),
+                        semanticLabel: i18n.cancel,
+                        size: 32,
+                        iconSize: 16,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (incomplete.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Text(
+                                i18n.aiNoTasksToPlan,
+                                style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            )
+                          else ...[
+                            Text(
+                              i18n.aiTaskLabel,
+                              style: const TextStyle(fontSize: 12.5),
                             ),
-                          ),
-                        ],
-                        const SizedBox(height: 14),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(i18n.aiStartTimeLabel, style: const TextStyle(fontSize: 12)),
-                                  const SizedBox(height: 6),
-                                  OutlinedButton.icon(
-                                    key: const ValueKey('agent-anchor-button'),
-                                    onPressed: _loading || _applying ? null : _pickAnchor,
-                                    icon: const Icon(Icons.event, size: 17),
-                                    label: Text(_formatDateTime(_anchor)),
-                                  ),
+                            const SizedBox(height: 6),
+                            _glassDropdownBox(
+                              isDark: isDark,
+                              scheme: scheme,
+                              child: GlassDropdownFormField<String>(
+                                key: const ValueKey('agent-task-dropdown'),
+                                value: selectedTask?.id,
+                                items: [
+                                  for (final task in incomplete)
+                                    DropdownMenuItem<String>(
+                                      value: task.id,
+                                      child: Text(
+                                        task.parentId == null
+                                            ? task.title
+                                            : '↳ ${task.title}',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
                                 ],
+                                hint: selectedTask != null
+                                    ? Text(selectedTask.title)
+                                    : null,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: scheme.onSurface,
+                                ),
+                                onChanged: _loading || _applying
+                                    ? null
+                                    : (value) => setState(() {
+                                        _selectedTaskId = value;
+                                        _schedule = null;
+                                        _error = null;
+                                      }),
+                                decoration: _glassFieldDecoration(scheme),
+                                dropdownColor: dropdownColor,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(i18n.aiBlockSizeLabel, style: const TextStyle(fontSize: 12)),
-                                  const SizedBox(height: 6),
-                                  DropdownButtonFormField<int>(
-                                    key: const ValueKey('agent-block-dropdown'),
-                                    initialValue: _blockMinutes,
-                                    items: _blockOptions
-                                        .map(
-                                          (value) => DropdownMenuItem(
-                                            value: value,
-                                            child: Text('$value ${i18n.min}'),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: _loading || _applying
-                                        ? null
-                                        : (value) {
-                                            if (value == null) return;
-                                            setState(() {
-                                              _blockMinutes = value;
-                                              _schedule = null;
-                                              _error = null;
-                                            });
-                                          },
+                            if (selectedTask?.description != null &&
+                                selectedTask!.description!
+                                    .trim()
+                                    .isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                selectedTask.description!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final anchorField = Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      i18n.aiStartTimeLabel,
+                                      style: const TextStyle(fontSize: 12.5),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    GlassButton(
+                                      key: const ValueKey(
+                                        'agent-anchor-button',
+                                      ),
+                                      onPressed: _loading || _applying
+                                          ? null
+                                          : _pickAnchor,
+                                      icon: Icons.event_rounded,
+                                      label: _formatDateTime(_anchor),
+                                      height: 42,
+                                    ),
+                                  ],
+                                );
+                                final blockField = Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      i18n.aiBlockSizeLabel,
+                                      style: const TextStyle(fontSize: 12.5),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    _glassDropdownBox(
+                                      isDark: isDark,
+                                      scheme: scheme,
+                                      child: GlassDropdownFormField<int>(
+                                        key: const ValueKey(
+                                          'agent-block-dropdown',
+                                        ),
+                                        value: _blockMinutes,
+                                        items: [
+                                          for (final value in _blockOptions)
+                                            DropdownMenuItem<int>(
+                                              value: value,
+                                              child: Text('$value ${i18n.min}'),
+                                            ),
+                                        ],
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: scheme.onSurface,
+                                        ),
+                                        onChanged: _loading || _applying
+                                            ? null
+                                            : (value) {
+                                                if (value == null) return;
+                                                setState(() {
+                                                  _blockMinutes = value;
+                                                  _schedule = null;
+                                                  _error = null;
+                                                });
+                                              },
+                                        decoration: _glassFieldDecoration(
+                                          scheme,
+                                        ),
+                                        dropdownColor: dropdownColor,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                                if (constraints.maxWidth < 480) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      anchorField,
+                                      SizedBox(height: 12),
+                                      blockField,
+                                    ],
+                                  );
+                                }
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(child: anchorField),
+                                    const SizedBox(width: 12),
+                                    Expanded(child: blockField),
+                                  ],
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _instructionController,
+                              enabled: !_loading && !_applying,
+                              maxLines: 2,
+                              decoration: InputDecoration(
+                                labelText: i18n.aiInstructionLabel,
+                                hintText: i18n.aiInstructionHint,
+                                filled: true,
+                                fillColor: isDark
+                                    ? Colors.white.withAlpha(12)
+                                    : Colors.black.withAlpha(10),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: scheme.outlineVariant.withAlpha(110),
                                   ),
-                                ],
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: scheme.primary),
+                                ),
+                              ),
+                            ),
+                            if (widget.agent == null && !hasApiKey) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                i18n.aiNoApiKey,
+                                style: TextStyle(
+                                  color: scheme.error,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ],
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: scheme.errorContainer.withAlpha(150),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                _error!,
+                                style: TextStyle(
+                                  color: scheme.onErrorContainer,
+                                  fontSize: 12.5,
+                                ),
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _instructionController,
-                          enabled: !_loading && !_applying,
-                          maxLines: 2,
-                          decoration: InputDecoration(
-                            labelText: i18n.aiInstructionLabel,
-                            hintText: i18n.aiInstructionHint,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                          if (_loading) ...[
+                            const SizedBox(height: 18),
+                            const Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
                             ),
-                          ),
-                        ),
-                        if (widget.agent == null && !hasApiKey) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            i18n.aiNoApiKey,
-                            style: TextStyle(color: scheme.error, fontSize: 12),
-                          ),
-                        ],
-                      ],
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: scheme.errorContainer.withAlpha(140),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            _error!,
-                            style: TextStyle(color: scheme.onErrorContainer, fontSize: 12.5),
-                          ),
-                        ),
-                      ],
-                      if (_loading) ...[
-                        const SizedBox(height: 18),
-                        const Center(child: CircularProgressIndicator()),
-                        const SizedBox(height: 8),
-                        Center(
-                          child: Text(
-                            i18n.aiLoading,
-                            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
-                          ),
-                        ),
-                      ],
-                      if (schedule != null) ...[
-                        const SizedBox(height: 18),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: scheme.primaryContainer.withAlpha(isDark ? 90 : 110),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                i18n.aiSummary,
+                            const SizedBox(height: 8),
+                            Center(
+                              child: Text(
+                                i18n.aiLoading,
                                 style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.primary,
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 12.5,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(schedule.summary, style: const TextStyle(fontSize: 13)),
-                            ],
-                          ),
+                            ),
+                          ],
+                          if (schedule != null) ...[
+                            const SizedBox(height: 18),
+                            GlassContainer(
+                              blur: 0,
+                              color: scheme.primary,
+                              opacity: isDark ? 0.16 : 0.12,
+                              borderRadius: BorderRadius.circular(12),
+                              padding: const EdgeInsets.all(12),
+                              border: Border.all(
+                                color: scheme.primary.withAlpha(70),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    i18n.aiSummary,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    schedule.summary,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              '${i18n.aiPreviewTitle} (${schedule.blocks.length})',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 8),
+                            ..._sortedPreviewBlocks(schedule).map(
+                              (block) => _PreviewBlockTile(
+                                block: block,
+                                startLabel: _formatTime(block.startTime),
+                                endLabel: _formatTime(block.endTime),
+                                dependencyLabel: block.dependsOn.isEmpty
+                                    ? null
+                                    : '${i18n.prerequisites}: ${block.dependsOn.map((i) => '#${i + 1}').join(', ')}',
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      GlassButton(
+                        label: i18n.cancel,
+                        onPressed: _loading || _applying
+                            ? null
+                            : () => Navigator.pop(context),
+                      ),
+                      GlassButton(
+                        key: const ValueKey('agent-generate-button'),
+                        onPressed: _loading || _applying || incomplete.isEmpty
+                            ? null
+                            : _generate,
+                        icon: Icons.auto_awesome_rounded,
+                        iconWidget: _loading
+                            ? SizedBox(
+                                width: 15,
+                                height: 15,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: scheme.primary,
+                                ),
+                              )
+                            : null,
+                        label: schedule == null
+                            ? i18n.aiGenerate
+                            : i18n.aiRegenerate,
+                      ),
+                      if (schedule != null)
+                        GlassButton(
+                          key: const ValueKey('agent-apply-button'),
+                          onPressed: _loading || _applying ? null : _apply,
+                          icon: Icons.check_rounded,
+                          iconWidget: _applying
+                              ? SizedBox(
+                                  width: 15,
+                                  height: 15,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: scheme.primary,
+                                  ),
+                                )
+                              : null,
+                          primary: true,
+                          label: i18n.aiApply,
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '${i18n.aiPreviewTitle} (${schedule.blocks.length})',
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 8),
-                        ..._sortedPreviewBlocks(schedule).map(
-                          (block) => _PreviewBlockTile(
-                            block: block,
-                            startLabel: _formatTime(block.startTime),
-                            endLabel: _formatTime(block.endTime),
-                            dependencyLabel: block.dependsOn.isEmpty
-                                ? null
-                                : '${i18n.prerequisites}: ${block.dependsOn.map((i) => '#${i + 1}').join(', ')}',
-                          ),
-                        ),
-                      ],
                     ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: _loading || _applying
-                        ? null
-                        : () => Navigator.pop(context),
-                    child: Text(i18n.cancel),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    key: const ValueKey('agent-generate-button'),
-                    onPressed: _loading || _applying || incomplete.isEmpty
-                        ? null
-                        : _generate,
-                    icon: _loading
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.auto_awesome, size: 17),
-                    label: Text(schedule == null ? i18n.aiGenerate : i18n.aiRegenerate),
-                  ),
-                  if (schedule != null) ...[
-                    const SizedBox(width: 8),
-                    FilledButton.icon(
-                      key: const ValueKey('agent-apply-button'),
-                      onPressed: _loading || _applying ? null : _apply,
-                      icon: _applying
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.check, size: 17),
-                      label: Text(i18n.aiApply),
-                    ),
-                  ],
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -538,14 +690,14 @@ class _PreviewBlockTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final i18n = APPi18n.of(context)!;
-    return Container(
+    return GlassContainer(
+      blur: 0,
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withAlpha(110),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant.withAlpha(140)),
-      ),
+      opacity: Theme.of(context).brightness == Brightness.dark ? 0.2 : 0.42,
+      color: scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: scheme.outlineVariant.withAlpha(110)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -566,7 +718,10 @@ class _PreviewBlockTile extends StatelessWidget {
               children: [
                 Text(
                   '#${block.index + 1} ${block.title}',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 if (block.description.isNotEmpty) ...[
                   const SizedBox(height: 2),
@@ -574,7 +729,10 @@ class _PreviewBlockTile extends StatelessWidget {
                     block.description,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 4),
@@ -584,17 +742,26 @@ class _PreviewBlockTile extends StatelessWidget {
                   children: [
                     Text(
                       '${block.estimatedMinutes} ${i18n.min}',
-                      style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                     if (block.blockCount > 1)
                       Text(
                         '${i18n.blockLabel} ${block.blockNumber}/${block.blockCount}',
-                        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     if (dependencyLabel != null)
                       Text(
                         dependencyLabel!,
-                        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),

@@ -995,7 +995,7 @@ class APPi18nZh extends APPi18n {
   String get nextDay => '后一天';
 
   @override
-  String get taskPlanningHint => '点击 DAG 节点管理前置依赖；切换甘特图按时间块查看排期。';
+  String get taskPlanningHint => '点击节点查看详情与专注/完成操作，右键快速管理；完成前置任务会自动解锁后续任务。';
 
   @override
   String get aiAgent => 'AI 任务 Agent';
@@ -1120,4 +1120,36 @@ class APPi18nZh extends APPi18n {
   String aiError(String error) {
     return 'AI 规划失败：$error';
   }
+
+  @override
+  String get dagScopeAll => '全部任务';
+
+  @override
+  String get dagScopeMain => '仅主任务';
+
+  @override
+  String get dagHideCompleted => '隐藏已完成';
+
+  @override
+  String get dagShowCompleted => '显示已完成';
+
+  @override
+  String get dagFitView => '适应视图';
+
+  @override
+  String get dagFocusInGraph => '在 DAG 中查看';
+
+  @override
+  String get dependentTasks => '后续任务';
+
+  @override
+  String remainingPrerequisites(int count) {
+    return '剩余 $count 项前置';
+  }
+
+  @override
+  String get dagSubtaskBadge => '子任务';
+
+  @override
+  String get markIncomplete => '恢复未完成';
 }

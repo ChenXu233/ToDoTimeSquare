@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../../../providers/todo_provider.dart';
 import '../../../../../i18n/i18n.dart';
 import '../../../../../widgets/glass/glass_container.dart';
+import '../../../../../widgets/glass/glass_button.dart';
 import '../../../../../models/models.dart';
 import '../../../../../services/ai_task_analyzer.dart';
 import '../../../../../services/ai_config.dart';
@@ -17,6 +18,29 @@ class AddTodoModal extends StatefulWidget {
 
   @override
   State<AddTodoModal> createState() => _AddTodoModalState();
+}
+
+/// 以统一的玻璃弹窗打开新建/编辑任务面板（Todo 页、DAG 页等共用）。
+Future<void> showAddTodoModal(BuildContext context, {TaskModel? todo}) {
+  final i18n = APPi18n.of(context)!;
+  return showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: todo != null ? i18n.editTodo : i18n.addTodoTitle,
+    barrierColor: Colors.black.withAlpha(
+      Theme.of(context).brightness == Brightness.dark ? 70 : 24,
+    ),
+    transitionDuration: const Duration(milliseconds: 280),
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return AddTodoModal(todo: todo);
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+        child: FadeTransition(opacity: animation, child: child),
+      );
+    },
+  );
 }
 
 class _AddTodoModalState extends State<AddTodoModal> {
@@ -47,8 +71,9 @@ class _AddTodoModalState extends State<AddTodoModal> {
 
   Future<void> _loadExistingTags() async {
     if (widget.todo == null) return;
-    final tags =
-        await context.read<TodoProvider>().getTagsForTask(widget.todo!.id);
+    final tags = await context.read<TodoProvider>().getTagsForTask(
+      widget.todo!.id,
+    );
     if (mounted) {
       setState(() {
         _selectedTagIds = tags.map((t) => t.id).toList();
@@ -208,18 +233,18 @@ class _AddTodoModalState extends State<AddTodoModal> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            widget.todo != null ? "Edit Todo" : i18n.addTask,
+            widget.todo != null ? i18n.editTodo : i18n.addTask,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: textColor,
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: Icon(
-              Icons.close,
-              color: textColor.withAlpha(((0.5) * 255).round()),
+              color: textColor,
+              fontWeight: FontWeight.bold,
             ),
+          ),
+          GlassIconButton(
+            icon: Icons.close_rounded,
+            onPressed: () => Navigator.pop(context),
+            semanticLabel: i18n.cancel,
+            size: 32,
+            iconSize: 16,
           ),
         ],
       ),
@@ -283,8 +308,9 @@ class _AddTodoModalState extends State<AddTodoModal> {
                     helpText: i18n.selectDurationHint,
                     builder: (context, child) {
                       return MediaQuery(
-                        data: MediaQuery.of(context)
-                            .copyWith(alwaysUse24HourFormat: true),
+                        data: MediaQuery.of(
+                          context,
+                        ).copyWith(alwaysUse24HourFormat: true),
                         child: child!,
                       );
                     },
@@ -292,10 +318,7 @@ class _AddTodoModalState extends State<AddTodoModal> {
                   if (!mounted) return;
                   if (time != null) {
                     _onDurationChanged(
-                      Duration(
-                        hours: time.hour,
-                        minutes: time.minute,
-                      ),
+                      Duration(hours: time.hour, minutes: time.minute),
                     );
                   }
                 },
@@ -312,9 +335,7 @@ class _AddTodoModalState extends State<AddTodoModal> {
                     context: context,
                     initialDate: DateTime.now(),
                     firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(
-                      const Duration(days: 365),
-                    ),
+                    lastDate: DateTime.now().add(const Duration(days: 365)),
                   );
                   if (!context.mounted) return;
                   if (date != null) {
@@ -570,9 +591,7 @@ class _AddTodoModalState extends State<AddTodoModal> {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(
-            color: textColor.withAlpha(((0.1) * 255).round()),
-          ),
+          top: BorderSide(color: textColor.withAlpha(((0.1) * 255).round())),
         ),
       ),
       child: Row(

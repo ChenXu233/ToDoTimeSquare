@@ -59,6 +59,12 @@ final GoRouter appRouter = GoRouter(
             if (extra is PlanningViewMode) {
               return PlanScreen(initialMode: extra);
             }
+            if (extra is String && extra.isNotEmpty) {
+              return PlanScreen(
+                initialMode: PlanningViewMode.dag,
+                initialFocusTaskId: extra,
+              );
+            }
             return const PlanScreen();
           },
         ),

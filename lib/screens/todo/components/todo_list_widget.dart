@@ -5,14 +5,14 @@ import '../../../i18n/i18n.dart';
 import '../../../providers/todo_provider.dart';
 import '../../../providers/habit_provider.dart';
 import '../../../models/models.dart';
-import '../../../theme/app_colors.dart';
 import '../components/add_todo/add_todo_modal.dart';
 import 'todo_item.dart';
 import 'todo_drag_target.dart';
-import '../../../widgets/glass/glass_popup_menu.dart';
 import '../../../widgets/glass/glass_container.dart';
 import '../../statistics/components/habit_form_dialog.dart';
-import '../../planning/components/task_agent_dialog.dart';
+import '../../planning/components/task_detail_dialog.dart';
+import '../../planning/components/dependency_dialog.dart';
+import '../../../widgets/glass/glass_button.dart';
 
 class TodoListWidget extends StatefulWidget {
   final bool isCompact;
@@ -82,111 +82,19 @@ class _TodoListWidgetState extends State<TodoListWidget>
   }
 
   void _showAddTodoModal(BuildContext context, {TaskModel? todo}) {
-    final i18n = APPi18n.of(context)!;
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: todo != null ? i18n.editTodo : i18n.addTodoTitle,
-      barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (context, animation, secondaryAnimation) {
-        return AddTodoModal(todo: todo);
-      },
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        return ScaleTransition(
-          scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
-          child: FadeTransition(opacity: animation, child: child),
-        );
-      },
-    );
+    showAddTodoModal(context, todo: todo);
   }
 
   /// 显示操作菜单（长按/右键）
   void _showContextMenu(BuildContext context, TaskModel todo, Offset position) {
-    final i18n = APPi18n.of(context)!;
-    showGlassMenu(
-      context: context,
-      position: position - const Offset(-10, 20),
-      items: [
-        if (!todo.isCompleted)
-          GlassPopupMenuItem(
-            value: 'start',
-            child: Row(
-              children: [
-                Icon(
-                  Icons.play_circle_outline,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  i18n.startTask,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (!todo.isCompleted)
-          GlassPopupMenuItem(
-            value: 'ai',
-            child: Row(
-              children: [
-                Icon(
-                  Icons.auto_awesome,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  i18n.aiBreakdown,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        GlassPopupMenuItem(
-          value: 'edit',
-          child: Row(
-            children: [
-              Icon(Icons.edit, color: Theme.of(context).colorScheme.onSurface),
-              const SizedBox(width: 8),
-              Text(
-                i18n.edit,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ],
-          ),
-        ),
-        GlassPopupMenuItem(
-          value: 'delete',
-          child: Row(
-            children: [
-              Icon(Icons.delete, color: AppColors.importanceHigh),
-              const SizedBox(width: 8),
-              Text(
-                i18n.delete,
-                style: const TextStyle(color: AppColors.importanceHigh),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ).then((value) {
-      if (!context.mounted) return;
-      if (value == 'start') {
-        context.go('/pomodoro', extra: todo);
-      } else if (value == 'ai') {
-        showTaskAgentDialog(context, initialTask: todo);
-      } else if (value == 'edit') {
-        _showAddTodoModal(context, todo: todo);
-      } else if (value == 'delete') {
-        Provider.of<TodoProvider>(context, listen: false).removeTodo(todo.id);
-      }
-    });
+    showTaskContextMenu(
+      context,
+      todo,
+      position,
+      onShowInDag: () {
+        context.push('/plan', extra: todo.id);
+      },
+    );
   }
 
   /// 构建主任务项（带拖拽）
@@ -220,6 +128,12 @@ class _TodoListWidgetState extends State<TodoListWidget>
                   _showContextMenu(context, todo, position),
               onEdit: () => _showAddTodoModal(context, todo: todo),
               onDelete: () => provider.removeTodo(todo.id),
+              isBlocked:
+                  !todo.isCompleted &&
+                  provider.isBlockedByDependencies(todo.id),
+              dependencyCount: provider.dependenciesOf(todo.id).length,
+              onManageDependencies: () =>
+                  showDependencyDialog(context, task: todo),
             ),
             // 子任务（不可拖拽，但可操作）
             Consumer<TodoProvider>(
@@ -248,6 +162,14 @@ class _TodoListWidgetState extends State<TodoListWidget>
                             onEdit: () =>
                                 _showAddTodoModal(context, todo: subTask),
                             onDelete: () => subProvider.removeTodo(subTask.id),
+                            isBlocked:
+                                !subTask.isCompleted &&
+                                subProvider.isBlockedByDependencies(subTask.id),
+                            dependencyCount: subProvider
+                                .dependenciesOf(subTask.id)
+                                .length,
+                            onManageDependencies: () =>
+                                showDependencyDialog(context, task: subTask),
                           ),
                         ),
                       );
@@ -263,53 +185,71 @@ class _TodoListWidgetState extends State<TodoListWidget>
   }
 
   Widget _buildSearchBar() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: GlassContainer(
-        blur: 15,
-        opacity: 0.15,
-        borderRadius: BorderRadius.circular(16),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-        child: TextField(
-          controller: _searchController,
-          onChanged: (value) {
-            setState(() {
-              _searchQuery = value;
-            });
-          },
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-          decoration: InputDecoration(
-            hintText: APPi18n.of(context)?.searchTasks ?? 'Search tasks...',
-            hintStyle: TextStyle(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-            ),
-            prefixIcon: Icon(
-              Icons.search_rounded,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            suffixIcon: _searchQuery.isNotEmpty
-                ? IconButton(
-                    icon: Icon(
-                      Icons.clear_rounded,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() {
-                        _searchQuery = '';
-                      });
-                    },
-                  )
-                : null,
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: GlassContainer(
+              blur: 15,
+              opacity: 0.15,
+              borderRadius: BorderRadius.circular(16),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+                decoration: InputDecoration(
+                  hintText:
+                      APPi18n.of(context)?.searchTasks ?? 'Search tasks...',
+                  hintStyle: TextStyle(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(
+                            Icons.clear_rounded,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: APPi18n.of(context)!.dagFocusInGraph,
+            child: GlassIconButton(
+              key: const ValueKey('todo-open-dag'),
+              icon: Icons.account_tree_outlined,
+              semanticLabel: APPi18n.of(context)!.dagFocusInGraph,
+              size: 46,
+              iconSize: 21,
+              borderRadius: BorderRadius.circular(16),
+              onPressed: () => context.push('/plan'),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -15,6 +15,9 @@ class TodoItem extends StatefulWidget {
   final int? reorderIndex;
   final bool isHabit;
   final int? habitTargetType; // 0=每日, 1=每周
+  final bool isBlocked;
+  final int dependencyCount;
+  final VoidCallback? onManageDependencies;
 
   const TodoItem({
     super.key,
@@ -27,6 +30,9 @@ class TodoItem extends StatefulWidget {
     this.reorderIndex,
     this.isHabit = false,
     this.habitTargetType,
+    this.isBlocked = false,
+    this.dependencyCount = 0,
+    this.onManageDependencies,
   });
 
   @override
@@ -94,8 +100,7 @@ class _TodoItemState extends State<TodoItem>
             // User dragged fully back to origin; clear swiped-out state so release will behave normally
             _dragExtent = 0;
             _isSwipedOut = false;
-          } else {
-          }
+          } else {}
         });
       }
       return;
@@ -133,7 +138,6 @@ class _TodoItemState extends State<TodoItem>
       }
       return;
     }
-
 
     // 如果滑动超过阈值，卡住
     if (_dragExtent <= -_dismissThreshold) {
@@ -268,7 +272,9 @@ class _TodoItemState extends State<TodoItem>
             : 0.05, // Feedback slightly less opaque to show background blur
         border: isFeedback
             ? Border.all(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: 0.5),
                 width: 1.5,
               )
             : null,
@@ -337,11 +343,18 @@ class _TodoItemState extends State<TodoItem>
                   ),
                   if (isHabit) ...[
                     const SizedBox(width: 4),
-                    Icon(Icons.repeat, size: 14, color: Theme.of(context).colorScheme.primary),
+                    Icon(
+                      Icons.repeat,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     const SizedBox(width: 2),
                     Text(
                       habitTargetType == 0 ? i18n.daily : i18n.weekly,
-                      style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary),
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ],
                   Text(
@@ -357,38 +370,94 @@ class _TodoItemState extends State<TodoItem>
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Row(
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        if (widget.todo.plannedStartTime != null)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
+                        if (widget.isBlocked)
+                          GestureDetector(
+                            key: ValueKey('todo-blocked-${widget.todo.id}'),
+                            onTap: widget.onManageDependencies,
+                            behavior: HitTestBehavior.opaque,
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.calendar_today,
+                                  Icons.lock_clock_outlined,
                                   size: 12,
-                                  color: Theme.of(context).colorScheme.onSurface
-                                      .withValues(alpha: 0.5),
+                                  color: isDark
+                                      ? Colors.orangeAccent
+                                      : const Color(0xFFD97706),
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 3),
                                 Text(
-                                  "${widget.todo.plannedStartTime!.month}/${widget.todo.plannedStartTime!.day} ${widget.todo.plannedStartTime!.hour}:${widget.todo.plannedStartTime!.minute.toString().padLeft(2, '0')}",
+                                  i18n.dependencyBlocked,
                                   style: TextStyle(
-                                    fontSize: 10,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.5),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark
+                                        ? Colors.orangeAccent
+                                        : const Color(0xFFD97706),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (widget.dependencyCount > 0)
+                          GestureDetector(
+                            key: ValueKey('todo-deps-${widget.todo.id}'),
+                            onTap: widget.onManageDependencies,
+                            behavior: HitTestBehavior.opaque,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.link_rounded,
+                                  size: 12,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  '${widget.dependencyCount}',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        if (widget.todo.estimatedDuration != null)
+                        if (widget.todo.plannedStartTime != null)
                           Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                Icons.timer,
+                                Icons.calendar_today_rounded,
+                                size: 12,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withValues(alpha: 0.5),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                "${widget.todo.plannedStartTime!.month}/${widget.todo.plannedStartTime!.day} ${widget.todo.plannedStartTime!.hour}:${widget.todo.plannedStartTime!.minute.toString().padLeft(2, '0')}",
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (widget.todo.estimatedDuration != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.timer_rounded,
                                 size: 12,
                                 color: Theme.of(
                                   context,

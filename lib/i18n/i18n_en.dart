@@ -1014,7 +1014,7 @@ class APPi18nEn extends APPi18n {
 
   @override
   String get taskPlanningHint =>
-      'Tap a DAG node to manage prerequisites; switch to Gantt to inspect scheduled time blocks.';
+      'Tap a node for details and focus/complete actions, or right-click for quick actions. Completing prerequisites unblocks dependents.';
 
   @override
   String get aiAgent => 'AI Task Agent';
@@ -1143,4 +1143,36 @@ class APPi18nEn extends APPi18n {
   String aiError(String error) {
     return 'AI planning failed: $error';
   }
+
+  @override
+  String get dagScopeAll => 'All tasks';
+
+  @override
+  String get dagScopeMain => 'Main tasks only';
+
+  @override
+  String get dagHideCompleted => 'Hide completed';
+
+  @override
+  String get dagShowCompleted => 'Show completed';
+
+  @override
+  String get dagFitView => 'Fit view';
+
+  @override
+  String get dagFocusInGraph => 'View in DAG';
+
+  @override
+  String get dependentTasks => 'Dependents';
+
+  @override
+  String remainingPrerequisites(int count) {
+    return '$count prerequisites left';
+  }
+
+  @override
+  String get dagSubtaskBadge => 'Subtask';
+
+  @override
+  String get markIncomplete => 'Mark incomplete';
 }
