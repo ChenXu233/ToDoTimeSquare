@@ -193,13 +193,23 @@ class MyApp extends StatelessWidget {
           value: FocusFloatingWindowService.instance,
         ),
         Provider(create: (_) => FocusRecordService()),
-        ChangeNotifierProvider(
+        ChangeNotifierProxyProvider<SyncSettingsProvider, SyncService>(
           create: (context) => SyncService(
             authService: context.read<AuthService>(),
             syncSettings: SyncSettings(
               baseUrl: context.read<SyncSettingsProvider>().serverUrl,
             ),
           ),
+          update: (_, syncProvider, syncService) {
+            final service =
+                syncService ??
+                SyncService(
+                  authService: context.read<AuthService>(),
+                  syncSettings: SyncSettings(baseUrl: syncProvider.serverUrl),
+                );
+            service.updateBaseUrl(syncProvider.serverUrl);
+            return service;
+          },
         ),
         ChangeNotifierProvider(
           create: (context) => PomodoroProvider(
@@ -292,8 +302,7 @@ class MyApp extends StatelessWidget {
                 DesktopBackgroundService.instance.setTrayMenuAppearanceBuilder(
                   () => TrayMenuAppearance(
                     isDark: Theme.of(context).brightness == Brightness.dark,
-                    languageCode: Localizations.maybeLocaleOf(context)
-                        ?.languageCode,
+                    languageCode: Localizations.maybeLocaleOf(context)?.languageCode,
                   ),
                 );
                 // 托盘右键菜单：每次弹出前读取最新的计时/任务/悬浮窗状态。

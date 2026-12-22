@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../models/dtos/sync_dto.dart';
 import '../services/sync_service.dart';
+import '../services/auth_service.dart';
 import 'auth_provider.dart';
 import 'habit_provider.dart';
 import 'statistics_provider.dart';
@@ -68,7 +69,11 @@ class SyncSettingsProvider with ChangeNotifier {
   Future<void> _loadSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      _serverUrl = prefs.getString(_serverUrlKey) ?? _defaultServerUrl;
+      final saved = prefs.getString(_serverUrlKey);
+      _serverUrl =
+          (saved == null ? null : normalizeServerUrl(saved)) ??
+          _defaultServerUrl;
+      AuthServiceConfig.updateBaseUrl(_serverUrl);
       _autoSync = prefs.getBool(_autoSyncKey) ?? false;
       _lastSyncTimestamp = prefs.getInt(_lastSyncTimestampKey) ?? 0;
       _deviceId = prefs.getString(_deviceIdKey);
@@ -78,36 +83,42 @@ class SyncSettingsProvider with ChangeNotifier {
     }
   }
 
-  /// 更新服务器地址
-  Future<void> setServerUrl(String url) async {
-    if (url.isEmpty) {
-      _errorMessage = 'Server URL cannot be empty';
+  /// 校验并规范化服务器地址（http/https，去除末尾斜杠）；非法返回 null。
+  static String? normalizeServerUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty) {
+      return null;
+    }
+    return trimmed.replaceAll(RegExp(r'/+$'), '');
+  }
+
+  /// 更新服务器地址；只有校验通过才同时更新认证与同步共用的地址并持久化。
+  Future<bool> setServerUrl(String url) async {
+    final normalized = normalizeServerUrl(url);
+    if (normalized == null) {
+      _errorMessage = url.trim().isEmpty
+          ? 'Server URL cannot be empty'
+          : 'Please enter a valid URL (e.g., http://localhost:8000)';
       notifyListeners();
-      return;
+      return false;
     }
 
-    // 验证 URL 格式
-    try {
-      final uri = Uri.parse(url);
-      if (!uri.hasScheme || !uri.hasAuthority) {
-        _errorMessage = 'Please enter a valid URL (e.g., http://localhost:8000)';
-        notifyListeners();
-        return;
-      }
-    } catch (e) {
-      _errorMessage = 'Invalid URL format';
-      notifyListeners();
-      return;
-    }
-
-    _serverUrl = url;
+    _serverUrl = normalized;
     _errorMessage = null;
-
-    // 保存到 SharedPreferences
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_serverUrlKey, url);
-
+    AuthServiceConfig.updateBaseUrl(normalized);
     notifyListeners();
+
+    final prefs = await SharedPreferences.getInstance();
+    // 连续输入时只让最后一次有效地址落盘，避免异步写回旧值。
+    if (_serverUrl == normalized) {
+      await prefs.setString(_serverUrlKey, normalized);
+    }
+    return true;
   }
 
   /// 设置同步中状态
@@ -194,6 +205,7 @@ class SyncSettingsProvider with ChangeNotifier {
     _lastSyncResult = null;
     _conflicts = [];
     _conflictCount = 0;
+    AuthServiceConfig.resetBaseUrl();
 
     // 保存默认设置
     final prefs = await SharedPreferences.getInstance();

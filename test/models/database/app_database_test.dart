@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
@@ -205,7 +206,7 @@ void main() {
       final version = await migrated
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.first, 6);
+      expect(version.data.values.first, migrated.schemaVersion);
       final indexes = await migrated
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'index'")
           .get();
@@ -238,5 +239,62 @@ void main() {
         isNotNull,
       );
     });
+
+    test('v6 迁移到 v7 幂等添加 habits.updated_at，兼容列已存在但版本未跟进', () async {
+      final dir = await Directory.systemTemp.createTemp(
+        'todo_time_square_migration_v7_',
+      );
+      addTearDown(() async {
+        if (dir.existsSync()) await dir.delete(recursive: true);
+      });
+      final file = File('${dir.path}${Platform.pathSeparator}test.db');
+
+      final initial = AppDatabase(NativeDatabase(file));
+      await initial.into(initial.habits).insert(
+        HabitsCompanion(
+          id: const Value('habit-preserve'),
+          name: const Value('保留的习惯'),
+          createdAt: Value(DateTime.fromMillisecondsSinceEpoch(1700000000000)),
+        ),
+      );
+      await initial.close();
+
+      // 模拟 v6 库：没有 updated_at 列，user_version=6，但已有习惯数据。
+      final raw = sqlite.sqlite3.open(file.path);
+      raw.execute('ALTER TABLE habits DROP COLUMN updated_at');
+      raw.execute('PRAGMA user_version = 6');
+      raw.dispose();
+
+      final migrated = AppDatabase(NativeDatabase(file));
+      final cols1 = await migrated.customSelect('PRAGMA table_info(habits)').get();
+      expect(
+        cols1.where((r) => r.read<String>('name') == 'updated_at').length,
+        1,
+      );
+      final row = await migrated
+          .customSelect("SELECT name, updated_at FROM habits WHERE id = 'habit-preserve'")
+          .getSingle();
+      expect(row.data['name'], '保留的习惯');
+      expect(row.data['updated_at'], isNull);
+      final v1 = await migrated.customSelect('PRAGMA user_version').getSingle();
+      expect(v1.data.values.first, migrated.schemaVersion);
+      await migrated.close();
+
+      // 模拟历史部分迁移库：updated_at 已存在但 user_version 仍为 6，重跑不抛重复列。
+      final raw2 = sqlite.sqlite3.open(file.path);
+      raw2.execute('PRAGMA user_version = 6');
+      raw2.dispose();
+
+      final reopened = AppDatabase(NativeDatabase(file));
+      addTearDown(reopened.close);
+      final cols2 = await reopened.customSelect('PRAGMA table_info(habits)').get();
+      expect(
+        cols2.where((r) => r.read<String>('name') == 'updated_at').length,
+        1,
+      );
+      final v2 = await reopened.customSelect('PRAGMA user_version').getSingle();
+      expect(v2.data.values.first, reopened.schemaVersion);
+    });
+
   });
 }

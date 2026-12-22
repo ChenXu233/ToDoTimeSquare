@@ -28,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance!;
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   AppDatabase(super.executor);
 
@@ -120,6 +120,16 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(taskDependencies);
           await _createIndexIfNotExists(m, taskDependenciesTodoIdIdx);
           await _createIndexIfNotExists(m, taskDependenciesDependsOnIdIdx);
+        }
+        if (from < 7) {
+          // v7: 习惯修改时间（可空列，历史行在同步时回退 created_at）
+          await _addColumnIfMissing(
+            m,
+            habits,
+            'habits',
+            'updated_at',
+            habits.updatedAt,
+          );
         }
       },
     );

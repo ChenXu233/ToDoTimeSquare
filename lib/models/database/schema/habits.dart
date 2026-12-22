@@ -17,6 +17,7 @@ class Habits extends Table {
   TextColumn get icon => text().nullable()(); // 图标标识
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
   DateTimeColumn get archivedAt => dateTime().nullable()();
   TextColumn get linkedTodoId => text().nullable()();
 

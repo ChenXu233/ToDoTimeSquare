@@ -87,8 +87,18 @@ class SyncService with ChangeNotifier {
   final Duration timeout;
   final http.Client _client;
   final bool _ownsClient;
+  String? _baseUrlOverride;
 
-  String get baseUrl => syncSettings.baseUrl;
+  String get baseUrl =>
+      (_baseUrlOverride ?? syncSettings.baseUrl).replaceAll(RegExp(r'/+$'), '');
+
+  /// 更新同步请求的基础地址；地址变化时立即作用于后续请求。
+  void updateBaseUrl(String url) {
+    final normalized = url.trim().replaceAll(RegExp(r'/+$'), '');
+    if (normalized.isEmpty || normalized == baseUrl) return;
+    _baseUrlOverride = normalized;
+    notifyListeners();
+  }
 
   SyncProgressState _progressState = SyncProgressState.idle;
   int _totalRecords = 0;
@@ -215,6 +225,8 @@ class SyncService with ChangeNotifier {
     // 获取上次同步时间戳（毫秒）- 放在前面以便调试打印
     final lastSyncTimestamp = await _getLastSyncTimestamp();
     
+    // Drift 默认按秒存储 DateTime；用 >= 覆盖与上次水位同一秒的变更/墓碑，
+    // 避免同一秒内晚发生的写入被 > 跳过并随下一轮水位推进永久漏传（代价仅是幂等多传一次）。
     final lastSyncTime = lastSyncTimestamp > 0
         ? DateTime.fromMillisecondsSinceEpoch(lastSyncTimestamp)
         : DateTime.fromMillisecondsSinceEpoch(0);
@@ -223,8 +235,8 @@ class SyncService with ChangeNotifier {
       final allTodos = await db.select(db.todos).get();
       final todos = await (db.select(
         db.todos,
-      )..where((t) => t.updatedAt.isBiggerThanValue(lastSyncTime))).get();
-      print('查询到 ${todos.length} 条 todos（条件: updatedAt > $lastSyncTime）');
+      )..where((t) => t.updatedAt.isBiggerOrEqualValue(lastSyncTime))).get();
+      print('查询到 ${todos.length} 条 todos（条件: updatedAt >= $lastSyncTime）');
       print('lastSyncTimestamp: $lastSyncTimestamp');
       if (allTodos.isNotEmpty) {
         print('第一条记录的updatedAt: ${allTodos.first.updatedAt}');
@@ -235,7 +247,7 @@ class SyncService with ChangeNotifier {
     try {
       // 1. 查询有变更的 Todos
       final todos = await (db.select(db.todos)
-            ..where((t) => t.updatedAt.isBiggerThanValue(lastSyncTime)))
+            ..where((t) => t.updatedAt.isBiggerOrEqualValue(lastSyncTime)))
           .get();
       for (final todo in todos) {
         records.add(SyncRecord(
@@ -264,7 +276,7 @@ class SyncService with ChangeNotifier {
 
       // 2. 查询有变更的 FocusRecords
       final focusRecords = await (db.select(db.focusRecords)
-            ..where((t) => t.createdAt.isBiggerThanValue(lastSyncTime)))
+            ..where((t) => t.createdAt.isBiggerOrEqualValue(lastSyncTime)))
           .get();
       for (final fr in focusRecords) {
         records.add(SyncRecord(
@@ -288,11 +300,17 @@ class SyncService with ChangeNotifier {
         ));
       }
 
-      // 3. 查询有变更的 Habits
+      // 3. 查询有变更的 Habits（历史行 updated_at 为空时回退 created_at）
       final habits = await (db.select(db.habits)
-            ..where((t) => t.createdAt.isBiggerThanValue(lastSyncTime)))
+            ..where(
+              (t) =>
+                  t.updatedAt.isBiggerOrEqualValue(lastSyncTime) |
+                      (t.updatedAt.isNull() &
+                          t.createdAt.isBiggerOrEqualValue(lastSyncTime)),
+            ))
           .get();
       for (final habit in habits) {
+        final updatedAt = habit.updatedAt ?? habit.createdAt;
         records.add(SyncRecord(
           id: 'habit_${habit.id}',
           entityType: 'habit',
@@ -308,16 +326,17 @@ class SyncService with ChangeNotifier {
             'icon': habit.icon,
             'is_active': habit.isActive ? 1 : 0,
             'created_at': habit.createdAt.millisecondsSinceEpoch,
+            'updated_at': updatedAt.millisecondsSinceEpoch,
             'archived_at': habit.archivedAt?.millisecondsSinceEpoch,
           },
-          timestamp: habit.createdAt.millisecondsSinceEpoch,
+          timestamp: updatedAt.millisecondsSinceEpoch,
           version: 1,
         ));
       }
 
       // 4. 查询有变更的 HabitLogs
       final habitLogs = await (db.select(db.habitLogs)
-            ..where((t) => t.createdAt.isBiggerThanValue(lastSyncTime)))
+            ..where((t) => t.createdAt.isBiggerOrEqualValue(lastSyncTime)))
           .get();
       for (final log in habitLogs) {
         records.add(SyncRecord(
@@ -338,9 +357,9 @@ class SyncService with ChangeNotifier {
         ));
       }
 
-      // 5. 查询有变更的 Tags
+      // 5. 查询有变更的 Tags（按修改时间筛选，改名/换色才能增量上传）
       final tags = await (db.select(db.taskTags)
-            ..where((t) => t.createdAt.isBiggerThanValue(lastSyncTime)))
+            ..where((t) => t.updatedAt.isBiggerOrEqualValue(lastSyncTime)))
           .get();
       for (final tag in tags) {
         records.add(SyncRecord(
@@ -360,14 +379,14 @@ class SyncService with ChangeNotifier {
             'created_at': tag.createdAt.millisecondsSinceEpoch,
             'updated_at': tag.updatedAt.millisecondsSinceEpoch,
           },
-          timestamp: tag.createdAt.millisecondsSinceEpoch,
+          timestamp: tag.updatedAt.millisecondsSinceEpoch,
           version: 1,
         ));
       }
 
       // 6. 查询有变更的 TagRelations
       final tagRelations = await (db.select(db.taskTagRelations)
-            ..where((t) => t.createdAt.isBiggerThanValue(lastSyncTime)))
+            ..where((t) => t.createdAt.isBiggerOrEqualValue(lastSyncTime)))
           .get();
       for (final rel in tagRelations) {
         records.add(SyncRecord(
@@ -388,7 +407,7 @@ class SyncService with ChangeNotifier {
 
       // 7. 查询有变更的任务依赖（DAG 边）
       final taskDependencies = await (db.select(db.taskDependencies)
-            ..where((t) => t.updatedAt.isBiggerThanValue(lastSyncTime)))
+            ..where((t) => t.updatedAt.isBiggerOrEqualValue(lastSyncTime)))
           .get();
       for (final dependency in taskDependencies) {
         final entityId =
@@ -405,6 +424,37 @@ class SyncService with ChangeNotifier {
             'updated_at': dependency.updatedAt.millisecondsSinceEpoch,
           },
           timestamp: dependency.updatedAt.millisecondsSinceEpoch,
+          version: 1,
+        ));
+      }
+
+      // 8. 查询本地已删除的 DAG 依赖边墓碑，上传 operation=delete
+      final deletedEdges = await (db.select(db.syncMetadataTable)
+            ..where(
+              (m) =>
+                  m.entityType.equals('task_dependency') &
+                  m.deletedAt.isBiggerOrEqualValue(lastSyncTime),
+            ))
+          .get();
+      for (final tombstone in deletedEdges) {
+        final deletedAt = tombstone.deletedAt;
+        if (deletedAt == null) continue;
+        final parts = tombstone.entityId.split('|');
+        if (parts.length != 2 || parts[0].isEmpty || parts[1].isEmpty) continue;
+        final entityId = tombstone.entityId;
+        final ms = deletedAt.millisecondsSinceEpoch;
+        records.add(SyncRecord(
+          id: 'task_dependency_$entityId',
+          entityType: 'task_dependency',
+          entityId: entityId,
+          operation: 'delete',
+          data: {
+            'todo_id': parts[0],
+            'depends_on_todo_id': parts[1],
+            'created_at': ms,
+            'updated_at': ms,
+          },
+          timestamp: ms,
           version: 1,
         ));
       }
@@ -608,6 +658,12 @@ class SyncService with ChangeNotifier {
   }
 
   Future<void> _mergeFocusRecord(AppDatabase db, SyncRecord record) async {
+    if (record.operation == 'delete') {
+      await (db.delete(db.focusRecords)
+            ..where((t) => t.id.equals(record.entityId)))
+          .go();
+      return;
+    }
     final data = record.data ?? {};
     final now = DateTime.now();
     final createdAt = data['created_at'] != null
@@ -651,6 +707,12 @@ class SyncService with ChangeNotifier {
   }
 
   Future<void> _mergeHabit(AppDatabase db, SyncRecord record) async {
+    if (record.operation == 'delete') {
+      await (db.delete(db.habits)
+            ..where((t) => t.id.equals(record.entityId)))
+          .go();
+      return;
+    }
     final data = record.data ?? {};
     final now = DateTime.now();
     final createdAt = data['created_at'] != null
@@ -659,10 +721,14 @@ class SyncService with ChangeNotifier {
     final archivedAt = data['archived_at'] != null
         ? DateTime.fromMillisecondsSinceEpoch(data['archived_at'])
         : null;
+    final serverUpdatedAtMs = (data['updated_at'] as num?)?.toInt();
+    final serverUpdatedAt = serverUpdatedAtMs != null
+        ? DateTime.fromMillisecondsSinceEpoch(serverUpdatedAtMs)
+        : createdAt;
 
     final existing = await (db.select(db.habits)
           ..where((t) => t.id.equals(record.entityId)))
-          .get();
+        .get();
 
     if (existing.isNotEmpty) {
       await (db.update(db.habits)
@@ -677,6 +743,7 @@ class SyncService with ChangeNotifier {
             icon: drift.Value(data['icon']),
             isActive: drift.Value((data['is_active'] ?? 1) == 1),
             createdAt: drift.Value(createdAt),
+            updatedAt: drift.Value(serverUpdatedAt),
             archivedAt: drift.Value(archivedAt),
           ));
     } else {
@@ -690,12 +757,19 @@ class SyncService with ChangeNotifier {
         icon: drift.Value(data['icon']),
         isActive: drift.Value((data['is_active'] ?? 1) == 1),
         createdAt: drift.Value(createdAt),
+        updatedAt: drift.Value(serverUpdatedAt),
         archivedAt: drift.Value(archivedAt),
       ));
     }
   }
 
   Future<void> _mergeHabitLog(AppDatabase db, SyncRecord record) async {
+    if (record.operation == 'delete') {
+      await (db.delete(db.habitLogs)
+            ..where((t) => t.id.equals(record.entityId)))
+          .go();
+      return;
+    }
     final data = record.data ?? {};
     final now = DateTime.now();
     final createdAt = data['created_at'] != null
@@ -733,15 +807,25 @@ class SyncService with ChangeNotifier {
   }
 
   Future<void> _mergeTag(AppDatabase db, SyncRecord record) async {
+    if (record.operation == 'delete') {
+      await (db.delete(db.taskTags)
+            ..where((t) => t.id.equals(record.entityId)))
+          .go();
+      return;
+    }
     final data = record.data ?? {};
     final now = DateTime.now();
     final createdAt = data['created_at'] != null
         ? DateTime.fromMillisecondsSinceEpoch(data['created_at'])
         : now;
+    final serverUpdatedAtMs = (data['updated_at'] as num?)?.toInt();
+    final serverUpdatedAt = serverUpdatedAtMs != null
+        ? DateTime.fromMillisecondsSinceEpoch(serverUpdatedAtMs)
+        : createdAt;
 
     final existing = await (db.select(db.taskTags)
           ..where((t) => t.id.equals(record.entityId)))
-          .get();
+        .get();
 
     if (existing.isNotEmpty) {
       await (db.update(db.taskTags)
@@ -756,7 +840,7 @@ class SyncService with ChangeNotifier {
             isPreset: drift.Value((data['is_preset'] ?? 0) == 1),
             usageCount: drift.Value(data['usage_count'] ?? 0),
             createdAt: drift.Value(createdAt),
-            updatedAt: drift.Value(now),
+            updatedAt: drift.Value(serverUpdatedAt),
           ));
     } else {
       await db.into(db.taskTags).insert(TaskTagsCompanion(
@@ -769,12 +853,18 @@ class SyncService with ChangeNotifier {
         isPreset: drift.Value((data['is_preset'] ?? 0) == 1),
         usageCount: drift.Value(data['usage_count'] ?? 0),
         createdAt: drift.Value(createdAt),
-        updatedAt: drift.Value(now),
+        updatedAt: drift.Value(serverUpdatedAt),
       ));
     }
   }
 
   Future<void> _mergeTagRelation(AppDatabase db, SyncRecord record) async {
+    if (record.operation == 'delete') {
+      await (db.delete(db.taskTagRelations)
+            ..where((t) => t.id.equals(record.entityId)))
+          .go();
+      return;
+    }
     final data = record.data ?? {};
     final createdAt = data['created_at'] != null
         ? DateTime.fromMillisecondsSinceEpoch(data['created_at'])

@@ -57,17 +57,31 @@ class HabitRepository extends DatabaseAccessor<AppDatabase>
 
   /// 创建新习惯
   Future<void> createHabit(HabitEntity habit) async {
-    final entity = habit.toCompanion();
-    await into(habits).insert(entity);
+    await into(habits).insert(_toCompanion(habit, habit.createdAt));
   }
 
   // ========== 更新操作 ==========
 
-  /// 更新习惯
+  /// 更新习惯（刷新 updated_at 供增量同步筛选）
   Future<bool> updateHabit(HabitEntity habit) async {
-    final entity = habit.toCompanion();
-    final result = await update(habits).replace(entity);
-    return result;
+    return update(habits).replace(_toCompanion(habit, DateTime.now()));
+  }
+
+  HabitsCompanion _toCompanion(HabitEntity habit, DateTime updatedAt) {
+    return HabitsCompanion(
+      id: Value(habit.id),
+      name: Value(habit.name),
+      description: Value(habit.description),
+      targetType: Value(habit.targetType),
+      targetValue: Value(habit.targetValue),
+      color: Value(habit.color),
+      icon: Value(habit.icon),
+      isActive: Value(habit.isActive),
+      createdAt: Value(habit.createdAt),
+      updatedAt: Value(updatedAt),
+      archivedAt: Value(habit.archivedAt),
+      linkedTodoId: Value(habit.linkedTodoId),
+    );
   }
 
   /// 归档习惯
@@ -87,9 +101,18 @@ class HabitRepository extends DatabaseAccessor<AppDatabase>
     final habit = await getHabitById(id);
     if (habit == null) return false;
 
-    final updated = habit.copyWith(
+    final updated = HabitEntity(
+      id: habit.id,
+      name: habit.name,
+      description: habit.description,
+      targetType: habit.targetType,
+      targetValue: habit.targetValue,
+      color: habit.color,
+      icon: habit.icon,
       isActive: true,
+      createdAt: habit.createdAt,
       archivedAt: null,
+      linkedTodoId: habit.linkedTodoId,
     );
     return await updateHabit(updated);
   }

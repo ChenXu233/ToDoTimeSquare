@@ -14,7 +14,6 @@ import '../../services/ai_config.dart';
 import '../../services/desktop_background_service.dart';
 import '../../services/focus_floating_window_service.dart';
 import '../../services/sync_service.dart';
-import '../../services/auth_service.dart';
 import '../../widgets/sync/conflict_resolve_dialog.dart';
 import '../../i18n/i18n.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -955,7 +954,6 @@ class SettingsScreen extends StatelessWidget {
                                   ),
                                   onChanged: (value) {
                                     syncProvider.setServerUrl(value);
-                                    AuthServiceConfig.updateBaseUrl(value);
                                   },
                                 ),
                               ),
@@ -1230,7 +1228,6 @@ class SettingsScreen extends StatelessWidget {
 
                                       // Reset sync
                                       await syncProvider.resetSyncSettings();
-                                      AuthServiceConfig.resetBaseUrl();
 
                                       if (!navigatorContext.mounted) return;
                                       Navigator.pop(navigatorContext);

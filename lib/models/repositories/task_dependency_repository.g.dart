@@ -6,4 +6,6 @@ part of 'task_dependency_repository.dart';
 mixin _$TaskDependencyRepositoryMixin on DatabaseAccessor<AppDatabase> {
   $TaskDependenciesTable get taskDependencies =>
       attachedDatabase.taskDependencies;
+  $SyncMetadataTableTable get syncMetadataTable =>
+      attachedDatabase.syncMetadataTable;
 }
