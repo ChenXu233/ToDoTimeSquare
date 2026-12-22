@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | 多平台客户端发布 | [`release.yaml`](../../.github/workflows/release.yaml) | 推送 `v*` 标签，或手动 `workflow_dispatch` | GitHub Release 及桌面/移动/Web 安装包 |
 | 生产服务端部署 | [`deploy-server.yml`](../../.github/workflows/deploy-server.yml) | 推送 `v*` 标签，或手动 `workflow_dispatch` | 构建并上线 `todotime.chenxu233.cn` 的 Web + Rust 服务 |
-| GitHub Pages | [`deploy_pages.yaml`](../../.github/workflows/deploy_pages.yaml) | 推送 `main`，或手动 `workflow_dispatch` | 纯静态 Web 预览（不含后端） |
+| GitHub Pages | [`deploy_pages.yaml`](../../.github/workflows/deploy_pages.yaml) | 推送 `main`，或手动 `workflow_dispatch` | 纯静态 Web 客户端（默认请求 `todotime.chenxu233.cn`，站点本身不含后端） |
 
 前两条工作流互不依赖：推送一个 `v*` 标签会**同时**启动客户端多平台构建和生产服务端部署。生产服务部署细节见[生产部署文档](deployment.md)。
 

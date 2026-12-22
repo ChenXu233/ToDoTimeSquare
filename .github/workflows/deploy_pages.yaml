@@ -20,6 +20,7 @@ concurrency:
 
 env:
   FLUTTER_VERSION: "3.52.0-0.2.pre"
+  API_BASE_URL: https://todotime.chenxu233.cn
 
 jobs:
   # Build job
@@ -49,7 +50,10 @@ jobs:
 
       - name: Build Web
         # --base-href is critical for GitHub Pages project sites (e.g. /RepoName/)
-        run: flutter build web --release --base-href "${{ steps.pages.outputs.base_path }}/"
+        run: |
+          flutter build web --release \
+            --base-href "${{ steps.pages.outputs.base_path }}/" \
+            --dart-define=TODOTIME_API_BASE=${{ env.API_BASE_URL }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

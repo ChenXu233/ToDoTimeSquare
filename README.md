@@ -11,7 +11,7 @@ Todo Time Square 是一款把开放任务池、番茄钟、任务依赖规划、
 ## 在线体验与下载
 
 - **在线完整版（Web + 后端同源服务）**：<https://todotime.chenxu233.cn>
-- **GitHub Pages 静态预览**：<https://chenxu233.github.io/ToDoTimeSquare/>（纯静态 Web 客户端，构建时不注入后端地址，默认请求 `http://localhost:8000`，适合界面预览；需要完整云同步请用上方在线完整版或本地同源服务）
+- **GitHub Pages 静态版**：<https://chenxu233.github.io/ToDoTimeSquare/>（纯静态 Web 客户端，默认连接 `https://todotime.chenxu233.cn` 后端，登录后可直接云同步；需要改用自建后端可在设置中修改服务器地址）
 - **桌面与移动端安装包**：[GitHub Releases](https://github.com/ChenXu233/ToDoTimeSquare/releases)
 
 ## 功能概览

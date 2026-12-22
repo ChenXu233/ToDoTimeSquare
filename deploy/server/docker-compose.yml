@@ -16,7 +16,7 @@ services:
       HOST: 0.0.0.0
       DATABASE_PATH: /data/todo_time_square.db
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
-      CORS_ORIGINS: ${CORS_ORIGINS:-https://todotime.chenxu233.cn}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://todotime.chenxu233.cn,https://chenxu233.github.io}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
       REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
     volumes:
@@ -66,4 +66,3 @@ volumes:
 networks:
   todotime:
     driver: bridge
-

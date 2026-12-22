@@ -88,14 +88,14 @@ mkdir -p /opt/todotime/data
 chown -R 65532:65532 /opt/todotime/data
 cat > /opt/todotime/.env <<'EOF'
 JWT_SECRET_KEY=<用 openssl rand -hex 32 生成的值替换>
-CORS_ORIGINS=https://todotime.chenxu233.cn
+CORS_ORIGINS=https://todotime.chenxu233.cn,https://chenxu233.github.io
 ACCESS_TOKEN_EXPIRE_MINUTES=15
 REFRESH_TOKEN_EXPIRE_DAYS=7
 EOF
 chmod 600 /opt/todotime/.env
 ```
 
-也可以把仓库的 [`deploy/server/.env.example`](../../deploy/server/.env.example) 复制为 `/opt/todotime/.env` 后编辑，把 `JWT_SECRET_KEY` 换成 `openssl rand -hex 32` 的真实输出。注意生产环境的 `CORS_ORIGINS` 若包含 `*`，后端会拒绝启动；升级已有服务器前请确认 `/opt/todotime/.env` 里的 `CORS_ORIGINS` 是显式域名。密钥与 CORS 校验规则见[服务端参考](../reference/server.md#环境变量与运行约束)。
+也可以把仓库的 [`deploy/server/.env.example`](../../deploy/server/.env.example) 复制为 `/opt/todotime/.env` 后编辑，把 `JWT_SECRET_KEY` 换成 `openssl rand -hex 32` 的真实输出。`CORS_ORIGINS` 需要同时包含 `https://todotime.chenxu233.cn` 与 GitHub Pages 来源 `https://chenxu233.github.io`（后者跨域调用 API 依赖它）。注意生产环境的 `CORS_ORIGINS` 若包含 `*`，后端会拒绝启动；升级已有服务器前请确认 `/opt/todotime/.env` 里的 `CORS_ORIGINS` 是显式域名。密钥与 CORS 校验规则见[服务端参考](../reference/server.md#环境变量与运行约束)。
 
 确认部署用的 SSH 公钥已加入服务器用户的 `authorized_keys`，且 GitHub Secrets 中的私钥与之配对、`ALIYUN_SSH_KNOWN_HOSTS` 对应目标主机。私钥只需要存在于 GitHub Secrets 与管理员本机，不需要放在服务器 `/opt/todotime` 下。
 
@@ -151,7 +151,8 @@ docker stats --no-stream todotime-backend todotime-caddy
 - **公网 502 / 504，本机 `127.0.0.1:3210` 也不通**：检查 `todotime-caddy` 与 `todotime-backend` 是否在运行、容器日志是否报 `JWT_SECRET_KEY` 或数据目录权限错误。
 - **本机通、公网不通**：检查外层 1Panel OpenResty 站点配置、证书有效期与 HTTPS 证书路径映射。
 - **镜像找不到 / pull 被拒绝**：正常设计就是不在服务器拉镜像；改用手动触发 GitHub Actions 工作流把镜像从 CI 推过去。
+- **GitHub Pages 登录/同步报跨域（CORS）错误**：检查 `/opt/todotime/.env` 的 `CORS_ORIGINS` 是否包含 `https://chenxu233.github.io`。若缺少，补上该行后执行 `IMAGE_TAG=$(docker inspect todotime-backend --format '{{.Config.Image}}' | cut -d: -f2) docker compose up -d` 重建后端容器，再用 `curl -i -X OPTIONS https://todotime.chenxu233.cn/auth/login -H "Origin: https://chenxu233.github.io" -H "Access-Control-Request-Method: POST"` 确认响应带 `Access-Control-Allow-Origin: https://chenxu233.github.io`。
 
 ## 另一条静态 Web 发布线（GitHub Pages）
 
-[`deploy_pages.yaml`](../../.github/workflows/deploy_pages.yaml) 在推送 `main` 或手动触发时构建纯静态 Flutter Web（带 `--base-href` 子路径），部署到 GitHub Pages。它不打包 `backend-rs`，也不注入 `TODOTIME_API_BASE`，因此默认 API 地址是 `http://localhost:8000`（客户端行为见 [服务端参考](../reference/server.md#服务器地址在客户端如何生效)）。不要把它当成 `todotime.chenxu233.cn` 的完整服务部署。
+[`deploy_pages.yaml`](../../.github/workflows/deploy_pages.yaml) 在推送 `main` 或手动触发时构建纯静态 Flutter Web（带 `--base-href` 子路径），部署到 GitHub Pages。它不打包 `backend-rs`（站点本身不含后端进程），但构建时注入 `--dart-define=TODOTIME_API_BASE=https://todotime.chenxu233.cn`，因此默认 API 地址是 `https://todotime.chenxu233.cn`，跨域访问依赖后端 `CORS_ORIGINS` 放行 `https://chenxu233.github.io`。注意它默认与主站共用同一后端账号与同步数据，而浏览器已保存的服务器地址优先于编译期默认值（见 [服务端参考](../reference/server.md#服务器地址在客户端如何生效)）。
